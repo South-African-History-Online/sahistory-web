@@ -72,35 +72,56 @@ dependencies:
     - field.field.node.biography.field_staff_picks
     - field.field.node.biography.field_synopsis
     - field.field.node.biography.field_title
+    - field.field.node.biography.layout_builder__layout
     - node.type.biography
   module:
-    - text
+    - layout_builder
+    - layout_discovery
+    - search_api_solr
     - user
+third_party_settings:
+  layout_builder:
+    enabled: true
+    allow_custom: true
+    sections:
+      -
+        layout_id: layout_onecol
+        layout_settings:
+          label: ''
+        components:
+          848d3fcf-ee54-41a2-8a75-78d3d4d43f42:
+            uuid: 848d3fcf-ee54-41a2-8a75-78d3d4d43f42
+            region: content
+            configuration:
+              id: 'field_block:node:biography:body'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: solr_highlighted_text_default
+                label: hidden
+                settings:
+                  prefix: '<strong>'
+                  suffix: '</strong>'
+                  strict: false
+                third_party_settings: {  }
+            weight: 0
+            additional: {  }
+        third_party_settings: {  }
 id: node.biography.default
 targetEntityType: node
 bundle: biography
 mode: default
 content:
   body:
-    type: text_default
+    type: solr_highlighted_text_default
     label: hidden
-    settings: {  }
+    settings:
+      prefix: '<strong>'
+      suffix: '</strong>'
+      strict: false
     third_party_settings: {  }
     weight: 0
-    region: content
-  field_further_reading:
-    type: text_default
-    label: above
-    settings: {  }
-    third_party_settings: {  }
-    weight: 2
-    region: content
-  field_ref_str:
-    type: text_default
-    label: above
-    settings: {  }
-    third_party_settings: {  }
-    weight: 1
     region: content
 hidden:
   comment_node_biography: true
@@ -137,6 +158,7 @@ hidden:
   field_feature_tag: true
   field_file_upload: true
   field_firstname: true
+  field_further_reading: true
   field_gallery_tag: true
   field_gender: true
   field_highlight: true
@@ -163,6 +185,7 @@ hidden:
   field_prison_number: true
   field_prison_release_date: true
   field_race: true
+  field_ref_str: true
   field_rel_str_format: true
   field_rel_str_value: true
   field_spotlights: true
@@ -170,5 +193,6 @@ hidden:
   field_synopsis: true
   field_title: true
   langcode: true
+  layout_builder__layout: true
   links: true
   search_api_excerpt: true
