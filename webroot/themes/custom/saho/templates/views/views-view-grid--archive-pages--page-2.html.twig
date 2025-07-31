@@ -1,120 +1,57 @@
 {#
 /**
  * @file
- * Grid template for archive collections page.
- *
- * This template provides a responsive grid layout for archive items
- * while preserving the distinctive archive card styling.
+ * Modern unified grid template for Collections display.
  *
  * Available variables:
- * - options: The grid plugin options (e.g. columns, alignment, row_class_default, col_class_default).
- * - items: A list of row/column data or column/row data (depending on "alignment").
- * - attributes: The container's HTML attributes.
- * - title: The optional title from the Views UI.
- * - rows: A raw fallback (some versions use rows or items).
- * - view: The view object containing information about the current view.
+ * - attributes: HTML attributes for the wrapping element.
+ * - title: The title of this group of rows.
+ * - view: The view object.
+ * - items: The items contained in this view.
+ * - options: The view plugin style options.
  *
  * @see template_preprocess_views_view_grid()
  */
 #}
 
-{# Define section-specific colors and classes for Archives #}
-{% set section_name = 'Archives' %}
-{% set section_color = 'saho-dark-charcoal' %}
-{% set section_text_class = 'saho-text-dark-charcoal' %}
-{% set section_border_class = 'saho-border-dark-charcoal' %}
-{% set section_bg_class = 'bg-dark-charcoal' %}
-
-{# Set up grid classes #}
-{% set grid_classes = [
-  'saho-landing-grid',
-  'row',
-  'row-cols-1',
-  'row-cols-md-2',
-  'row-cols-lg-3',
-  'g-4'
-] %}
-
-{# Add custom styles for archive cards #}
-<style>
-  .archive-card {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    border: none;
-    overflow: hidden;
-    height: 100%;
-  }
-  .archive-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
-  }
-  .archive-card-header {
-    height: 40px;
-    background-color: #dc3545; /* Bootstrap danger color */
-  }
-  .bg-dark-red {
-    background-color: #8B0000;
-  }
-  .archive-banner {
-    font-size: 0.9rem;
-    letter-spacing: 1px;
-  }
-  .document-preview {
-    min-height: 150px;
-  }
-  .read-more {
-    text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: #dc3545;
-  }
-  .read-more:hover {
-    text-decoration: underline;
-  }
-</style>
-
-<div{{ attributes.addClass(grid_classes) }}>
+{# Use unified cards grid system #}
+<div{{ attributes.addClass('saho-cards-grid') }}>
   {% for row in items %}
     {% for column in row.content %}
       {% if column.content %}
-        {# Try different ways to access the node entity #}
+        {# Try to access the node entity #}
         {% set node = false %}
-        {% set url = false %}
         {% set title = false %}
+        {% set body = false %}
+        {% set url = false %}
+        {% set date = false %}
+        {% set content_type = 'Collection' %}
         
-        {# Debug available variables #}
+        {# Get node entity from various possible sources #}
         {% if column.content['#row'] is defined %}
           {% set node = column.content['#row']._entity %}
         {% elseif column.content['#node'] is defined %}
           {% set node = column.content['#node'] %}
         {% endif %}
         
-        {# Try to get fields directly from the view row #}
-        {% if column.content['#view'].field.title is defined %}
-          {% set title = column.content['#view'].field.title.getValue(column.content['#row']) %}
-        {% endif %}
-        
-        {# Render content for fallback #}
-        {% set content_html = column.content|render %}
-        
-        {# Try to extract title from various sources #}
+        {# If we have the node, extract data #}
         {% if node %}
-          {% if not title %}
-            {% set title = node.label() %}
-          {% endif %}
+          {% set title = node.label() %}
+          {% set content_type = node.bundle()|capitalize %}
           {% set url = path('entity.node.canonical', {'node': node.id()}) %}
-        {% endif %}
-        
-        {# Extract URL from rendered content as fallback #}
-        {% if not url and '<a' in content_html and 'href="' in content_html %}
-          {% set url_match = content_html|split('href="')|last|split('"')|first %}
-          {% if url_match %}
-            {% set url = url_match %}
+          {% set date = node.getChangedTime()|date('j F Y') %}
+          
+          {# Try to get body/synopsis from node #}
+          {% if node.hasField('field_synopsis') and not node.get('field_synopsis').isEmpty() %}
+            {% set body = node.get('field_synopsis').value %}
+          {% elseif node.hasField('body') and not node.get('body').isEmpty() %}
+            {% set body = node.get('body').value %}
           {% endif %}
-        {% endif %}
-        
-        {# Extract title from rendered content as fallback #}
-        {% if not title %}
+        {% else %}
+          {# Fallback: extract from rendered content #}
+          {% set content_html = column.content|render %}
+          
+          {# Extract title from rendered content #}
           {% if '<h2' in content_html or '<h3' in content_html %}
             {% set title_match = content_html|split('<h2')|last|split('</h2>')|first|split('>') %}
             {% if title_match|length > 1 %}
@@ -126,33 +63,125 @@
               {% endif %}
             {% endif %}
           {% endif %}
+          
+          {# Extract URL from rendered content #}
+          {% if '<a' in content_html and 'href="' in content_html %}
+            {% set url_match = content_html|split('href="')|last|split('"')|first %}
+            {% if url_match %}
+              {% set url = url_match %}
+            {% endif %}
+          {% endif %}
         {% endif %}
-        
-        <div class="col mb-4">
-          {# Archive card with the distinctive archive styling #}
-          <div class="archive-card card">
-            {# Red header with archive badge #}
-            <div class="archive-card-header p-0 position-relative">
-              <span class="badge bg-danger position-absolute top-0 end-0 m-2">Archive</span>
+
+        <div class="col">
+          <a href="{{ url ? url : '#' }}" class="saho-card-link" aria-label="View {{ content_type|lower }} details">
+            <div class="saho-card saho-card--{{ content_type|lower|replace({' ': '-'}) }}">
+              
+              {# Card Image Area #}
+              <div class="saho-card-image">
+                {% set has_image = false %}
+                {% set image_field = false %}
+                
+                {# Try to get image from node #}
+                {% if node %}
+                  {% if node.hasField('field_image') and not node.get('field_image').isEmpty() %}
+                    {% set image_field = 'field_image' %}
+                  {% elseif node.hasField('field_article_image') and not node.get('field_article_image').isEmpty() %}
+                    {% set image_field = 'field_article_image' %}
+                  {% elseif node.hasField('field_bio_pic') and not node.get('field_bio_pic').isEmpty() %}
+                    {% set image_field = 'field_bio_pic' %}
+                  {% elseif node.hasField('field_place_image') and not node.get('field_place_image').isEmpty() %}
+                    {% set image_field = 'field_place_image' %}
+                  {% elseif node.hasField('field_event_image') and not node.get('field_event_image').isEmpty() %}
+                    {% set image_field = 'field_event_image' %}
+                  {% elseif node.hasField('field_archive_image') and not node.get('field_archive_image').isEmpty() %}
+                    {% set image_field = 'field_archive_image' %}
+                  {% endif %}
+                  
+                  {% if image_field %}
+                    {% set file_entity = node.get(image_field).entity %}
+                    {% if file_entity %}
+                      <img src="{{ file_url(file_entity.uri.value) }}" alt="{{ title }}" class="img-fluid w-100 h-100" style="object-fit: cover;">
+                      {% set has_image = true %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+                
+                {# Try to extract image from rendered content as fallback #}
+                {% if not has_image %}
+                  {% set content_html = column.content|render %}
+                  {% if '<img' in content_html and 'src="' in content_html %}
+                    {% set img_parts = content_html|split('<img') %}
+                    {% for img_part in img_parts %}
+                      {% if not has_image and 'src="' in img_part %}
+                        {% set src = img_part|split('src="')|last|split('"')|first %}
+                        {% if src|trim is not empty and ('http' in src or '/' in src) %}
+                          <img src="{{ src }}" alt="{{ title ?? content_type }}" class="img-fluid w-100 h-100" style="object-fit: cover;">
+                          {% set has_image = true %}
+                        {% endif %}
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                {% endif %}
+                
+                {# Display placeholder if no image #}
+                {% if not has_image %}
+                  <div class="saho-card-image--placeholder">
+                    {% if content_type == 'Biography' %}
+                      <i class="fas fa-user"></i>
+                    {% elseif content_type == 'Article' %}
+                      <i class="fas fa-newspaper"></i>
+                    {% elseif content_type == 'Collection' %}
+                      <i class="fas fa-folder-open"></i>
+                    {% elseif content_type == 'Place' %}
+                      <i class="fas fa-map-marker-alt"></i>
+                    {% elseif content_type == 'Archive' %}
+                      <i class="fas fa-archive"></i>
+                    {% else %}
+                      <i class="fas fa-file-alt"></i>
+                    {% endif %}
+                  </div>
+                {% endif %}
+                
+                {# Card Badge #}
+                <div class="saho-card-badge">{{ content_type }}</div>
+              </div>
+              
+              {# Card Content #}
+              <div class="saho-card-content">
+                {# Title #}
+                <div class="saho-card-title">
+                  {% if title %}
+                    {{ title }}
+                  {% else %}
+                    {{ content_type }} Item
+                  {% endif %}
+                </div>
+                
+                {# Date subtitle #}
+                {% if date %}
+                  <div class="saho-card-subtitle">{{ date }}</div>
+                {% endif %}
+                
+                {# Description #}
+                {% if body %}
+                  <div class="saho-card-description">
+                    {{ body|striptags|trim|slice(0, 120) ~ (body|striptags|trim|length > 120 ? '...' : '') }}
+                  </div>
+                {% endif %}
+                
+                {# Button in footer for proper alignment #}
+                <div class="saho-card-footer">
+                  <span class="saho-card-button">
+                    View Collection
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                      <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
+                    </svg>
+                  </span>
+                </div>
+              </div>
             </div>
-            
-            {# Dark red ARCHIVE banner #}
-            <div class="archive-banner bg-dark-red text-white text-center py-2">
-              <strong>ARCHIVE</strong>
-            </div>
-            
-            {# Document preview area #}
-            <div class="document-preview p-3">
-              {{ column.content }}
-            </div>
-            
-            {# Read more link at the bottom right #}
-            <div class="read-more-wrapper text-end p-2">
-              <a href="{{ node ? path('entity.node.canonical', {'node': node.id()}) : (url ? url : '#') }}" class="read-more">
-                Read more →
-              </a>
-            </div>
-          </div>
+          </a>
         </div>
       {% endif %}
     {% endfor %}
