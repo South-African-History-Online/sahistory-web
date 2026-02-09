@@ -48,18 +48,25 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
     $schema = [
       '@context' => 'https://schema.org',
       '@type' => 'Event',
+      'additionalType' => 'https://schema.org/HistoricalEvent',
       'name' => $node->getTitle(),
       'url' => $node->toUrl()->setAbsolute()->toString(),
     ];
 
     // Add event date as startDate and temporalCoverage.
+    $event_date = NULL;
     if ($node->hasField('field_event_date') && !$node->get('field_event_date')->isEmpty()) {
       $event_date = $node->get('field_event_date')->value;
-      if (!empty($event_date)) {
-        $schema['startDate'] = $event_date;
-        $schema['temporalCoverage'] = $event_date;
-      }
     }
+
+    // Fallback: Use node created date if event date is missing.
+    if (empty($event_date)) {
+      $event_date = date('c', $node->getCreatedTime());
+    }
+
+    $schema['startDate'] = $event_date;
+    $schema['endDate'] = $event_date;
+    $schema['temporalCoverage'] = $event_date;
 
     // Add event description from body.
     if ($node->hasField('body') && !$node->get('body')->isEmpty()) {
@@ -70,6 +77,10 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
         $description = substr($description, 0, 497) . '...';
       }
       $schema['description'] = $description;
+    }
+    else {
+      // Fallback: Use generic description if body is missing.
+      $schema['description'] = 'Historical event from South African History Online archives.';
     }
 
     // Add event image (field_tdih_image or field_event_image).
@@ -117,6 +128,14 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
       }
     }
 
+    // Fallback: Use VirtualLocation if no physical location.
+    if (empty($schema['location'])) {
+      $schema['location'] = [
+        '@type' => 'VirtualLocation',
+        'url' => $node->toUrl()->setAbsolute()->toString(),
+      ];
+    }
+
     // Add citations from field_ref_str (pipe-delimited).
     if ($node->hasField('field_ref_str') && !$node->get('field_ref_str')->isEmpty()) {
       $ref_str = $node->get('field_ref_str')->value;
@@ -128,8 +147,8 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
       }
     }
 
-    // Add organizer (SAHO).
-    $schema['organizer'] = $this->getOrganizerSchema();
+    // Add publisher (SAHO as curator/publisher of historical events).
+    $schema['publisher'] = $this->getOrganizationSchema();
 
     // Add educational properties.
     $schema['isAccessibleForFree'] = TRUE;
@@ -138,10 +157,8 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
     // Add inLanguage.
     $schema['inLanguage'] = 'en-ZA';
 
-    // Add event status (completed historical events).
-    $schema['eventStatus'] = 'https://schema.org/EventScheduled';
-    $schema['eventAttendanceMode'] = 'https://schema.org/OfflineEventAttendanceMode';
-
+    // Note: eventStatus and eventAttendanceMode removed.
+    // Not applicable to historical events.
     return $schema;
   }
 
@@ -183,12 +200,12 @@ class EventSchemaBuilder implements SchemaOrgBuilderInterface {
   }
 
   /**
-   * Get SAHO organizer schema.
+   * Get SAHO organization schema.
    *
    * @return array
-   *   Organizer organization schema.
+   *   Organization schema for publisher/curator.
    */
-  protected function getOrganizerSchema(): array {
+  protected function getOrganizationSchema(): array {
     $request = \Drupal::request();
     $base_url = $request->getSchemeAndHttpHost();
 
