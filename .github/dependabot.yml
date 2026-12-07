@@ -52,8 +52,16 @@ updates:
       # dropzonejs 2.11 only finds Dropzone at libraries/dropzone/dropzone-min.js
       # or dist/min/dropzone.min.js (5.x); the npm-asset 6.x package ships
       # dist/dropzone-min.js, which it never resolves. Lift when the module does.
+      # The update-types form did not hold inside the grouped PR (#715 bumped
+      # it to 6.3.5 anyway), so pin the range explicitly.
       - dependency-name: "npm-asset/dropzone"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 6"]
+      # BEF 8 renders bef_links as <button data-url> instead of <a href>: the
+      # classroom filters lose crawlable, no-JS links and the saho_shop
+      # bef-links override no longer matches the module's JS. Needs its own
+      # tested upgrade, not a grouped bump.
+      - dependency-name: "drupal/better_exposed_filters"
+        versions: [">= 8"]
     # One PR per run: Drupal modules and the rest of the PHP tree together,
     # majors included (core majors stay ignored above).
     groups:
