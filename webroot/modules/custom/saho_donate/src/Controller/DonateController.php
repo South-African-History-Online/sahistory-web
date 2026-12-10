@@ -202,11 +202,10 @@ class DonateController extends ControllerBase {
     }
 
     $this->getLogger('saho_donate')->notice(
-      'PayFast ITN: status=@status amount=@amount email=@email payment_id=@id',
+      'PayFast ITN: status=@status amount=@amount payment_id=@id',
       [
         '@status' => $data['payment_status'] ?? 'unknown',
         '@amount' => $data['amount_gross'] ?? '0',
-        '@email' => $data['email_address'] ?? '',
         '@id' => $data['pf_payment_id'] ?? '',
       ]
     );
