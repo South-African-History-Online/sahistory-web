@@ -14,6 +14,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\node\NodeInterface;
 use Drupal\taxonomy\TermInterface;
 use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\Xss;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Site\Settings;
 use Drupal\saho_tools\Schema\ProvenanceIds;
@@ -3458,7 +3459,7 @@ function _saho_record_provenance_props(NodeInterface $node): array {
   }
   $sources = [];
   foreach (explode('|', (string) $node->get('field_ref_str')->value) as $piece) {
-    $piece = trim(strip_tags($piece, '<a><em><strong><i><b>'));
+    $piece = trim(Xss::filter($piece, ['a', 'em', 'strong', 'i', 'b']));
     if ($piece !== '') {
       $sources[] = ['title' => Markup::create($piece)];
     }
@@ -3571,7 +3572,7 @@ function _saho_record_image_props(NodeInterface $node, string $image_field, stri
   }
   $caption = '';
   if ($node->hasField($caption_field) && !$node->get($caption_field)->isEmpty()) {
-    $caption = trim(strip_tags((string) $node->get($caption_field)->value, '<a><em><strong><i><b><br>'));
+    $caption = trim(Xss::filter((string) $node->get($caption_field)->value, ['a', 'em', 'strong', 'i', 'b', 'br']));
   }
   $alt = trim((string) $item->get('alt')->getValue());
 

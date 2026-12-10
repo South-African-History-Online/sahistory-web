@@ -517,19 +517,25 @@
                 const captionParts = [];
 
                 if (imageInfo.image_title) {
-                    captionParts.push('<strong>' + imageInfo.image_title + '</strong>');
+                    captionParts.push($('<strong>').text(imageInfo.image_title));
                 }
 
                 if (imageInfo.photographer) {
-                    captionParts.push('Photo by: ' + imageInfo.photographer);
+                    captionParts.push(document.createTextNode('Photo by: ' + imageInfo.photographer));
                 }
 
                 if (imageInfo.copyright) {
-                    captionParts.push(imageInfo.copyright);
+                    captionParts.push(document.createTextNode(imageInfo.copyright));
                 }
 
                 if (captionParts.length) {
-                    const $caption = $('<figcaption class="figure-caption text-center">' + captionParts.join(' | ') + '</figcaption>');
+                    const $caption = $('<figcaption class="figure-caption text-center">');
+                    captionParts.forEach(function (part, index) {
+                        if (index > 0) {
+                            $caption.append(document.createTextNode(' | '));
+                        }
+                        $caption.append(part);
+                    });
                     $imageContainer.append($caption);
                 }
             }
