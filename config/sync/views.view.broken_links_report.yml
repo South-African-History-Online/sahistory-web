@@ -6,6 +6,7 @@ dependencies:
     - system.menu.admin
   module:
     - linkchecker
+    - node
     - user
 _core:
   default_config_hash: G19NgTMdwaqUb6hm1fXazGVwr0N2GRkmKCiNhpTkB4o
@@ -206,7 +207,7 @@ display:
           hide_empty: false
           empty_zero: false
           hide_alter_empty: true
-          link_to_entity: 1
+          link_to_entity: true
         url:
           id: url
           table: linkchecker_link
@@ -894,6 +895,8 @@ display:
             min_placeholder: null
             max_placeholder: null
             placeholder: null
+            min_label: Min
+            max_label: Max
           is_grouped: true
           group_info:
             label: Result
@@ -975,6 +978,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''
@@ -1028,6 +1033,19 @@ display:
             default_group: All
             default_group_multiple: {  }
             group_items: {  }
+        linkchecker_ignored_response_codes:
+          id: linkchecker_ignored_response_codes
+          table: linkchecker_link
+          field: linkchecker_ignored_response_codes
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: linkcheckerlink
+          plugin_id: ignored_response_codes
+          operator: '='
+          value: ''
+          group: 1
+          exposed: false
       filter_groups:
         operator: AND
         groups:
@@ -1125,7 +1143,7 @@ display:
             operations:
               align: ''
               separator: ''
-              empty_column: false
+              empty_column: true
               responsive: ''
           override: true
           sticky: false
@@ -1167,7 +1185,8 @@ display:
         - url
         - url.query_args
         - user.permissions
-      tags: {  }
+      tags:
+        - 'config:linkchecker.settings'
   page_1:
     id: page_1
     display_title: Page
@@ -1198,4 +1217,92 @@ display:
         - url
         - url.query_args
         - user.permissions
-      tags: {  }
+      tags:
+        - 'config:linkchecker.settings'
+  page_2:
+    id: page_2
+    display_title: 'Own broken links'
+    display_plugin: page
+    position: 2
+    display_options:
+      title: 'Broken links'
+      access:
+        type: linkchecker_own_report
+        options: {  }
+      arguments:
+        uid:
+          id: uid
+          table: node_field_data
+          field: uid
+          relationship: parent_node
+          group_type: group
+          admin_label: ''
+          entity_type: node
+          entity_field: uid
+          plugin_id: entity_target_id
+          default_action: 'not found'
+          exception:
+            value: all
+            title_enable: false
+            title: All
+          title_enable: true
+          title: 'Broken links report for {{ arguments.uid }}'
+          default_argument_type: fixed
+          default_argument_options:
+            argument: ''
+          summary_options:
+            base_path: ''
+            count: true
+            override: false
+            items_per_page: 25
+          summary:
+            sort_order: asc
+            number_of_records: 0
+            format: default_summary
+          specify_validation: true
+          validate:
+            type: 'entity:user'
+            fail: 'not found'
+          validate_options:
+            bundles: {  }
+            access: false
+            operation: view
+            multiple: 0
+          break_phrase: false
+          not: false
+      defaults:
+        access: false
+        title: false
+        relationships: false
+        arguments: false
+      relationships:
+        parent_node:
+          id: parent_node
+          table: linkchecker_link
+          field: parent_node
+          relationship: none
+          group_type: group
+          admin_label: 'Parent node'
+          plugin_id: standard
+          required: true
+      display_extenders: {  }
+      path: user/%user/broken-links
+      menu:
+        type: tab
+        title: 'Broken links'
+        description: 'Shows a list of broken links in content authored by this user.'
+        weight: 3
+        expanded: false
+        menu_name: main
+        parent: ''
+        context: '0'
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - url.query_args
+        - user
+      tags:
+        - 'config:linkchecker.settings'
