@@ -23,6 +23,9 @@ updates:
       # stylelint-scss 7 still set; lift once those declare stylelint ^18.
       - dependency-name: "stylelint"
         update-types: ["version-update:semver-major"]
+      # Bootstrap 5.3 does not compile with Sass 2.
+      - dependency-name: "sass"
+        versions: [">= 2"]
     # One PR per run: every theme dependency, majors included, lands in a
     # single grouped PR instead of one PR per package.
     groups:
@@ -62,6 +65,10 @@ updates:
       # tested upgrade, not a grouped bump.
       - dependency-name: "drupal/better_exposed_filters"
         versions: [">= 8"]
+      # Linkchecker 2.2 changes tables and settings: update it together with a
+      # config export, and drop our patch, which 2.2 no longer needs.
+      - dependency-name: "drupal/linkchecker"
+        versions: [">= 2.2"]
     # One PR per run: Drupal modules and the rest of the PHP tree together,
     # majors included (core majors stay ignored above).
     groups:
