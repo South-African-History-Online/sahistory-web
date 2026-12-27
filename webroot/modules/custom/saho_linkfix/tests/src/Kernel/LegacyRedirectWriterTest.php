@@ -138,4 +138,25 @@ final class LegacyRedirectWriterTest extends KernelTestBase {
     $this->assertSame(0, $this->countSource('pages/revert-me.htm'));
   }
 
+  /**
+   * The deploy hook creates redirects that match, also for a stray quote.
+   */
+  public function testPopularMissingPagesDeployHook(): void {
+    $module_handler = $this->container->get('module_handler');
+    $module_handler->loadInclude('saho_linkfix', 'php', 'saho_linkfix.deploy');
+    $hook = 'deploy_redirect_popular_missing_pages';
+    $this->assertStringStartsWith('Created 11 redirects, 0', $module_handler->invoke('saho_linkfix', $hook));
+    $this->assertStringStartsWith('Created 0 redirects, 11', $module_handler->invoke('saho_linkfix', $hook));
+
+    $repository = $this->container->get('redirect.repository');
+    foreach ([
+      'about' => 'internal:/about-us',
+      'article/south-african-student-organisation-leaders"' => 'internal:/article/south-african-student-organisation-leaders',
+    ] as $source => $uri) {
+      $redirect = $repository->findMatchingRedirect($source, [], 'en');
+      $this->assertNotNull($redirect, $source);
+      $this->assertSame($uri, $redirect->getRedirect()['uri']);
+    }
+  }
+
 }
