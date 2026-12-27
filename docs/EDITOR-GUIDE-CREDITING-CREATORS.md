@@ -22,6 +22,10 @@ Leave **Original creator** empty for content SAHO wrote itself.
 - If the date is unknown, the citation says "n.d." (no date). It never uses the date the item was added to SAHO.
 - Older items without an Original creator use the **Author** field instead. If both are empty, the citation names SAHO.
 
+## SAHO's own pages
+
+SAHO staff are never named as authors. Articles, biographies, events and places always cite South African History Online, also when **Article Author** or **Article Editors** is filled in. Those two fields are for internal use.
+
 ## "Uploaded by (account)"
 
 This is the account that created the page. It is not the author of the work, and readers do not see it.
