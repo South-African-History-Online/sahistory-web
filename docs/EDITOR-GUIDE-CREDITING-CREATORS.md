@@ -1,8 +1,8 @@
-# Editor guide: crediting the original creator
+# Editor guide: crediting creators and authors
 
-For archive items made by someone else, such as an article, a photograph or a film.
+These fields decide who a citation names as the author.
 
-## What to fill in
+## Archive items made by someone else
 
 | Field | What goes in it |
 |---|---|
@@ -14,6 +14,12 @@ For archive items made by someone else, such as an article, a photograph or a fi
 | **Provenance note** | Optional: a sentence thanking or explaining the source. |
 
 Leave **Original creator** empty for content SAHO wrote itself.
+
+## Articles, biographies and events
+
+Put the writer's name in **Article Author**: the name only, without a job title or a source. The citation then names the writer as the author and SAHO as the publisher. Leave it empty if SAHO wrote the page as a team.
+
+Citations of places always name SAHO, because that field mostly holds the person who entered the data.
 
 ## What readers see
 

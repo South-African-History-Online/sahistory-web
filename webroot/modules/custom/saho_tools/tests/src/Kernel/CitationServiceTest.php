@@ -41,11 +41,13 @@ final class CitationServiceTest extends KernelTestBase {
     $this->installEntitySchema('node');
     $this->installConfig(['field', 'filter', 'node']);
     NodeType::create(['type' => 'archive', 'name' => 'Archive'])->save();
+    NodeType::create(['type' => 'place', 'name' => 'Place'])->save();
     foreach ([
       'field_original_creator' => ['string', -1, []],
       'field_author' => ['string', 1, []],
       'field_archive_publication_date' => ['datetime', 1, ['datetime_type' => 'date']],
       'field_publication_date_archive' => ['string', 1, []],
+      'field_article_author' => ['string_long', 1, []],
     ] as $name => [$type, $cardinality, $settings]) {
       FieldStorageConfig::create([
         'field_name' => $name,
@@ -56,6 +58,7 @@ final class CitationServiceTest extends KernelTestBase {
       ])->save();
       FieldConfig::create(['field_name' => $name, 'entity_type' => 'node', 'bundle' => 'archive'])->save();
     }
+    FieldConfig::create(['field_name' => 'field_article_author', 'entity_type' => 'node', 'bundle' => 'place'])->save();
   }
 
   /**
@@ -131,6 +134,27 @@ final class CitationServiceTest extends KernelTestBase {
     $citations = $this->cite(['field_author' => 'Kgolane Phala', 'field_publication_date_archive' => '2009']);
     $this->assertStringStartsWith("Kgolane Phala (2009) 'Test record'. Archived", $citations['harvard']);
     $this->assertStringContainsString("'Test record', 2009, archived", $citations['oxford']);
+  }
+
+  /**
+   * A named author of a SAHO article is the author, SAHO the publisher.
+   */
+  public function testArticleAuthor(): void {
+    $citations = $this->cite(['field_article_author' => "Beth le Roux & Co.\r\n"]);
+    $mla_accessed = strstr($citations['mla'], 'Accessed');
+    $this->assertSame([
+      'harvard' => "Beth le Roux &amp; Co. (2016) 'Test record', <em>South African History Online</em>, 22 February. Available at: URL (Accessed: TODAY).",
+      'apa' => 'Beth le Roux &amp; Co. (2016, February 22). <em>Test record</em>. South African History Online. URL',
+      'oxford' => 'Beth le Roux &amp; Co., Test record [website], <em>South African History Online</em>, URL, (accessed TODAY).',
+      'mla' => 'Beth le Roux &amp; Co. "Test record." <em>South African History Online</em>, 22 Feb. 2016, URL. ' . $mla_accessed,
+      'chicago' => 'Beth le Roux &amp; Co. "Test record." South African History Online. February 22, 2016. URL.',
+    ], array_slice($citations, 0, 5));
+    $this->assertStringContainsString('author = {{Beth le Roux \& Co.}}', $citations['bibtex']);
+    $this->assertStringContainsString('publisher = {{South African History Online}}', $citations['bibtex']);
+    $this->assertStringContainsString("AU  - Beth le Roux & Co.\n", $citations['ris']);
+
+    $citations = $this->cite(['type' => 'place', 'field_article_author' => 'Data Entry']);
+    $this->assertStringNotContainsString('Data Entry', implode(' ', $citations));
   }
 
   /**
