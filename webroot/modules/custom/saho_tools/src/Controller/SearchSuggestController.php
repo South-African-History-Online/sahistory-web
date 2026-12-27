@@ -32,6 +32,14 @@ class SearchSuggestController extends ControllerBase {
   protected const MAX_KEYWORD_LENGTH = 100;
 
   /**
+   * Index fields searched for suggestions.
+   *
+   * Searching every fulltext field exceeds Solr's 1024 clause limit from three
+   * words up, which returned an empty list.
+   */
+  protected const FULLTEXT_FIELDS = ['title', 'title_1', 'body'];
+
+  /**
    * The optional display reference service (saho_refs).
    *
    * @var \Drupal\saho_refs\DisplayRefService|null
@@ -87,6 +95,7 @@ class SearchSuggestController extends ControllerBase {
         try {
           $query = $index->query()
             ->keys($keyword)
+            ->setFulltextFields(self::FULLTEXT_FIELDS)
             ->range(0, self::LIMIT)
             ->sort('search_api_relevance', 'DESC');
           if ($type !== '') {

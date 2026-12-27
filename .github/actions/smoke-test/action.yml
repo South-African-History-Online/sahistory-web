@@ -1,7 +1,7 @@
 name: Post-deploy smoke test
 description: >
-  Curl key pages on the deployed site and fail on HTTP 5xx or PHP fatal
-  error text in the response body. Catches render-time crashes (e.g.
+  Curl key pages on the deployed site and fail on any status other than 200
+  or on PHP fatal error text in the response body. Catches render-time crashes (e.g.
   typed-property mismatches in formatter overrides) that static analysis
   and unit tests cannot detect.
 
@@ -34,6 +34,8 @@ runs:
           /biographies
           /people/dr-abdullah-abdurahman
           /article/cradle-humankind
+          /search
+          /search?search_api_fulltext=mandela
         # Drupal's generic 500 page always contains "The website encountered an
         # unexpected error". "Fatal error" and "PHP Fatal" cover display_errors=On
         # environments and any formatter/renderer that bubbles the raw PHP message.
@@ -83,8 +85,8 @@ runs:
           if has_fatal_error; then
             echo "::error::${path} — HTTP ${STATUS} — PHP fatal in response body"
             FAIL=1
-          elif [[ "$STATUS" -ge 500 ]]; then
-            echo "::error::${path} — HTTP ${STATUS}"
+          elif [[ "$STATUS" -ne 200 ]]; then
+            echo "::error::${path} — HTTP ${STATUS} (expected 200)"
             FAIL=1
           else
             echo "✓ ${path} — HTTP ${STATUS}"
