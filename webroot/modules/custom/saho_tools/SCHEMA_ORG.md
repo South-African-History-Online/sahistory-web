@@ -574,9 +574,8 @@ SchemaOrgService (Orchestrator)
 ### Integration Points
 
 1. **hook_preprocess_html()**: Injects JSON-LD scripts
-2. **hook_robotstxt()**: AI crawler directives
-3. **Routing**: API endpoints
-4. **Controllers**: SchemaApiController, LlmTxtController
+2. **Routing**: API endpoints
+3. **Controllers**: SchemaApiController, LlmTxtController
 
 ## Maintenance
 
