@@ -147,10 +147,6 @@
             const pageData = drupalSettings.sahoTools && drupalSettings.sahoTools.pageData;
 
             if (nodeData) {
-                // Generate a basic citation from node data first as immediate content
-                this.generateBasicCitationFromNodeData(nodeData);
-
-                // Then try to load citation data from the API (will overwrite if successful)
                 this.loadCitationData(nodeData.nid);
             } else if (pageData) {
                 // For non-node pages, generate basic citation
@@ -159,72 +155,6 @@
                 // Fallback for when no data is available
                 $('.citation-content').html('<div class="alert alert-danger">Unable to generate citation for this page.</div>');
             }
-        },
-
-        /**
-         * Generate basic citation from node data.
-         *
-         * @param {Object} nodeData
-         *   Node data from drupalSettings.
-         */
-        generateBasicCitationFromNodeData: function (nodeData) {
-
-            // Always use South African History Online (SAHO) as the author
-            const author = 'South African History Online (SAHO)';
-
-            // Format dates
-            const currentDate = new Date();
-            const accessDate = currentDate.toLocaleDateString(
-                'en-US',
-                {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                }
-            );
-
-            // Try to get creation date from nodeData
-            let creationDate = accessDate;
-            let creationYear = currentDate.getFullYear();
-
-            if (nodeData.created) {
-                const nodeCreated = new Date(nodeData.created * 1000);
-                creationDate = nodeCreated.toLocaleDateString(
-                    'en-US',
-                    {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                    }
-                );
-                creationYear = nodeCreated.getFullYear();
-            }
-
-            // Get page URL
-            const pageUrl = window.location.href;
-
-            // Get page title
-            const pageTitle = nodeData.title || document.title;
-
-            // Generate Harvard citation - without year after author
-            const harvardCitation = `${author} < em > ${pageTitle} < / em > . Available at: ${pageUrl} (Accessed: ${accessDate}).`;
-
-            // Generate APA citation
-            const apaCitation = author + '. (' + creationDate + '). <em>' +
-            pageTitle + '</em>. ' + pageUrl;
-
-            // Generate Oxford citation
-            const oxfordCitation = author + '. "' + pageTitle + '." ' +
-            creationDate + '. Accessed ' + accessDate + '. ' + pageUrl + '.';
-
-            // Update citation content
-            this.updateCitationContent(
-                {
-                    harvard: harvardCitation,
-                    apa: apaCitation,
-                    oxford: oxfordCitation
-                }
-            );
         },
 
         /**
@@ -821,13 +751,11 @@
                         break;
 
                     case 'mla':
-                        // Server-built (CitationService) with the permanent
-                        // /ref/ URL; the JS builder is only a fallback.
-                        citationText = self.citationData.mla || self.generateMLACitation() || 'MLA citation not available';
+                        citationText = self.citationData.mla || 'MLA citation not available';
                         break;
 
                     case 'chicago':
-                        citationText = self.citationData.chicago || self.generateChicagoCitation() || 'Chicago citation not available';
+                        citationText = self.citationData.chicago || 'Chicago citation not available';
                         break;
 
                     default:
@@ -946,44 +874,6 @@
             }
 
             document.body.removeChild(textarea);
-        },
-
-        /**
-         * Generate MLA citation (placeholder).
-         *
-         * @return {string}
-         *   The MLA citation.
-         */
-        generateMLACitation: function () {
-            // This is a placeholder - implement MLA format if needed
-            const nodeData = drupalSettings.sahoTools && drupalSettings.sahoTools.nodeData;
-            if (nodeData) {
-                const title = nodeData.title || document.title;
-                const date = new Date();
-                return '"' + title + '." <em>South African History Online</em>, ' + date.getDate() + ' ' +
-                       ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()] +
-                       '. ' + date.getFullYear() + ', ' + window.location.href + '.';
-            }
-            return null;
-        },
-
-        /**
-         * Generate Chicago citation (placeholder).
-         *
-         * @return {string}
-         *   The Chicago citation.
-         */
-        generateChicagoCitation: function () {
-            // This is a placeholder - implement Chicago format if needed
-            const nodeData = drupalSettings.sahoTools && drupalSettings.sahoTools.nodeData;
-            if (nodeData) {
-                const title = nodeData.title || document.title;
-                const date = new Date();
-                return 'South African History Online. "' + title + '." Accessed ' +
-                       ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][date.getMonth()] +
-                       ' ' + date.getDate() + ', ' + date.getFullYear() + '. ' + window.location.href + '.';
-            }
-            return null;
         },
 
         /**
