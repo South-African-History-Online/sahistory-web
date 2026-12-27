@@ -25,8 +25,7 @@ South African History Online (SAHO) now includes comprehensive Schema.org JSON-L
 - `articleBody` ← body (HTML stripped)
 - `wordCount` ← computed
 - `articleSection` ← first tag
-- `author` ← field_article_author (Person array)
-- `editor` ← field_article_editors (Person array)
+- `author` ← SAHO organization (staff names in field_article_author and field_article_editors are never published)
 - `image` ← field_main_image, field_article_image, field_image (ImageObject with width/height)
 - `keywords` ← field_tags
 - `spatialCoverage` ← field_african_country (Place array)

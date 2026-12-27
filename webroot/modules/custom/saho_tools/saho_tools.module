@@ -124,14 +124,6 @@ function saho_tools_page_attachments_alter(array &$attachments) {
         'url' => $node->toUrl()->setAbsolute()->toString(),
       ];
 
-      // Add author information if available.
-      if ($node->hasField('field_article_author') && !$node->get('field_article_author')->isEmpty()) {
-        $node_data['author'] = $node->get('field_article_author')->value;
-      }
-      elseif ($node->getOwner()) {
-        $node_data['author'] = $node->getOwner()->getDisplayName();
-      }
-
       $attachments['#attached']['drupalSettings']['sahoTools']['nodeData'] = $node_data;
     }
     else {
@@ -503,6 +495,29 @@ function saho_tools_node_view(array &$build, NodeInterface $node, $display, $vie
 }
 
 /**
+ * Implements hook_preprocess_HOOK() for views-view-row-rss.html.twig.
+ *
+ * Core puts the account name of the page's owner in every feed.
+ */
+function saho_tools_preprocess_views_view_row_rss(array &$variables): void {
+  foreach ($variables['item_elements'] as &$element) {
+    if ($element['key'] === 'dc:creator') {
+      $element['value'] = 'South African History Online';
+    }
+  }
+}
+
+/**
+ * Implements hook_form_BASE_FORM_ID_alter() for node_form.
+ */
+function saho_tools_form_node_form_alter(array &$form): void {
+  if (isset($form['uid']['widget'][0]['target_id'])) {
+    $form['uid']['widget'][0]['target_id']['#title'] = t('Uploaded by (account)');
+    $form['uid']['widget'][0]['target_id']['#description'] = t('The account that created this page, not the author of the work.');
+  }
+}
+
+/**
  * Implements hook_preprocess_node().
  */
 function saho_tools_preprocess_node(&$variables) {
@@ -524,17 +539,6 @@ function saho_tools_preprocess_node(&$variables) {
     }
     $variables['attributes']['data-citation-url'] = $citation_url;
     $variables['attributes']['data-citation-date'] = date('Y-m-d', $node->getChangedTime());
-
-    // Add author information if available.
-    if ($node->hasField('field_article_author') && !$node->get('field_article_author')->isEmpty()) {
-      $variables['attributes']['data-citation-author'] = $node->get('field_article_author')->value;
-    }
-    elseif ($node->getOwner()) {
-      $variables['attributes']['data-citation-author'] = $node->getOwner()->getDisplayName();
-    }
-    else {
-      $variables['attributes']['data-citation-author'] = 'South African History Online';
-    }
 
     // Add the citation button to the node template.
     $variables['citation_button'] = [
