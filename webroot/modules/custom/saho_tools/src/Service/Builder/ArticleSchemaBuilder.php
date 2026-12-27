@@ -58,37 +58,9 @@ class ArticleSchemaBuilder extends SchemaBuilderBase {
       }
     }
 
-    // Authors.
-    if ($node->hasField('field_article_author') && !$node->get('field_article_author')->isEmpty()) {
-      $authors = [];
-      foreach ($node->get('field_article_author') as $author) {
-        if (!empty($author->value)) {
-          $authors[] = [
-            '@type' => 'Person',
-            'name' => $author->value,
-          ];
-        }
-      }
-      if (!empty($authors)) {
-        $schema['author'] = count($authors) === 1 ? $authors[0] : $authors;
-      }
-    }
-
-    // Editors.
-    if ($node->hasField('field_article_editors') && !$node->get('field_article_editors')->isEmpty()) {
-      $editors = [];
-      foreach ($node->get('field_article_editors') as $editor) {
-        if (!empty($editor->value)) {
-          $editors[] = [
-            '@type' => 'Person',
-            'name' => $editor->value,
-          ];
-        }
-      }
-      if (!empty($editors)) {
-        $schema['editor'] = count($editors) === 1 ? $editors[0] : $editors;
-      }
-    }
+    // SAHO never names its staff, and the article author and editor fields
+    // hold staff names.
+    $schema['author'] = $this->organizationRef();
 
     // Main image with dimensions when available (Google: >=1200px for rich).
     $image_data = $this->getImageData($node, ['field_main_image', 'field_article_image', 'field_image']);
