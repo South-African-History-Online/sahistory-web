@@ -512,7 +512,7 @@ See the detailed README: **`saho-timeline-svelte/README.md`**
 
 The timeline app integrates seamlessly with the main SAHO Drupal site:
 
-- **API Connection**: Fetches events from `/api/timeline/events` endpoint
+- **API Connection**: Fetches events from `/api/timeline/v2/` endpoints
 - **Citation System**: Uses SAHO's academic citation format
 - **Responsive Design**: Matches SAHO's mobile-first approach
 - **Theme Consistency**: Follows SAHO's design language and color scheme
