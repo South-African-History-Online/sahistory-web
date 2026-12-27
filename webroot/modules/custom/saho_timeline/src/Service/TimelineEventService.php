@@ -73,46 +73,6 @@ class TimelineEventService {
   }
 
   /**
-   * Get timeline events within a date range.
-   *
-   * @param string $start_date
-   *   Start date in YYYY-MM-DD format.
-   * @param string $end_date
-   *   End date in YYYY-MM-DD format.
-   * @param array $filters
-   *   Additional filters (categories, tags, etc.).
-   *
-   * @return array
-   *   Array of event nodes.
-   */
-  public function getEventsByDateRange($start_date, $end_date, array $filters = []) {
-    $storage = $this->entityTypeManager->getStorage('node');
-    $query = $storage->getQuery()
-      ->condition('type', 'event')
-      ->condition('status', NodeInterface::PUBLISHED)
-      ->accessCheck(TRUE);
-
-    // Add date range conditions if we have date fields.
-    if ($start_date && $end_date) {
-      $query->condition('field_event_date', $start_date, '>=');
-      $query->condition('field_event_date', $end_date, '<=');
-    }
-
-    // Apply additional filters.
-    foreach ($filters as $field => $value) {
-      if (!empty($value)) {
-        $query->condition($field, $value);
-      }
-    }
-
-    // Sort by date.
-    $query->sort('field_event_date', 'ASC');
-
-    $nids = $query->execute();
-    return $storage->loadMultiple($nids);
-  }
-
-  /**
    * Get events grouped by period.
    *
    * @param string $period_type
@@ -418,43 +378,6 @@ class TimelineEventService {
   }
 
   /**
-   * Search timeline events.
-   *
-   * @param string $keywords
-   *   Search keywords.
-   * @param array $filters
-   *   Additional filters.
-   *
-   * @return array
-   *   Array of matching event nodes.
-   */
-  public function searchEvents($keywords, array $filters = []) {
-    $storage = $this->entityTypeManager->getStorage('node');
-    $query = $storage->getQuery()
-      ->condition('type', 'event')
-      ->condition('status', NodeInterface::PUBLISHED)
-      ->accessCheck(TRUE);
-
-    if (!empty($keywords)) {
-      $group = $query->orConditionGroup()
-        ->condition('title', $keywords, 'CONTAINS')
-        ->condition('body', $keywords, 'CONTAINS');
-      $query->condition($group);
-    }
-
-    foreach ($filters as $field => $value) {
-      if (!empty($value)) {
-        $query->condition($field, $value);
-      }
-    }
-
-    $query->sort('field_event_date', 'ASC');
-    $nids = $query->execute();
-
-    return $storage->loadMultiple($nids);
-  }
-
-  /**
    * Normalize flexible date formats to ISO format.
    *
    * @param string $date_string
@@ -573,127 +496,6 @@ class TimelineEventService {
     }
 
     return NULL;
-  }
-
-  /**
-   * Check if an event has a proper historical date (not just creation date).
-   *
-   * @param \Drupal\node\NodeInterface $event
-   *   The event node.
-   *
-   * @return bool
-   *   TRUE if the event has a historical date field populated.
-   */
-  protected function hasHistoricalDate($event) {
-    if (!$event instanceof NodeInterface) {
-      return FALSE;
-    }
-
-    // Check historical date fields (excluding creation date).
-    $historical_date_fields = [
-      'field_event_date',
-      'field_start_date',
-      'field_end_date',
-      'field_drupal_birth_date',
-      'field_drupal_death_date',
-      'field_publication_date_archive',
-      'field_archive_publication_date',
-    ];
-
-    foreach ($historical_date_fields as $field_name) {
-      if ($event->hasField($field_name) && !$event->get($field_name)->isEmpty()) {
-        $date_value = $event->get($field_name)->value;
-        if (!empty($date_value)) {
-          return TRUE;
-        }
-      }
-    }
-
-    return FALSE;
-  }
-
-  /**
-   * Builds the cached light index of dated events (#454/#430).
-   *
-   * One SQL join returning stdClass rows {id, title, date} in date order -
-   * a few hundred KB instead of 3.5k fully hydrated nodes. The rows flow
-   * through the API controller's sort/sampling helpers unchanged (they
-   * already support ->date / ->title pseudo-events); full nodes are only
-   * hydrated for the page actually returned.
-   *
-   * @return object[]
-   *   Light event rows, field_event_date ascending.
-   */
-  public function getDatedEventIndex(): array {
-    $cache_id = 'saho_timeline:dated_event_index';
-    if ($cached = $this->cache->get($cache_id)) {
-      return $cached->data;
-    }
-
-    $query = $this->database->select('node_field_data', 'n');
-    $query->join('node__field_event_date', 'fed', 'fed.entity_id = n.nid AND fed.deleted = 0');
-    $query->fields('n', ['nid', 'title']);
-    $query->addField('fed', 'field_event_date_value', 'date');
-    $query->condition('n.type', 'event');
-    $query->condition('n.status', 1);
-    $query->isNotNull('fed.field_event_date_value');
-    $query->orderBy('fed.field_event_date_value', 'ASC');
-
-    $rows = [];
-    foreach ($query->execute() as $row) {
-      $rows[] = (object) [
-        'id' => (int) $row->nid,
-        'title' => (string) $row->title,
-        'date' => (string) $row->date,
-      ];
-    }
-
-    $this->cache->set($cache_id, $rows, $this->time->getRequestTime() + 3600, ['node_list:event']);
-    return $rows;
-  }
-
-  /**
-   * Aggregated location/theme facet counts over all dated events.
-   *
-   * GROUP BY queries against the term reference tables - no node loads.
-   *
-   * @return array
-   *   ['geographical_location' => [name => count], 'themes' => [name => count]].
-   */
-  public function getDatedEventTermFacets(): array {
-    $cache_id = 'saho_timeline:dated_event_term_facets';
-    if ($cached = $this->cache->get($cache_id)) {
-      return $cached->data;
-    }
-
-    $facets = ['geographical_location' => [], 'themes' => []];
-    $map = [
-      'geographical_location' => 'node__field_location',
-      'themes' => 'node__field_themes',
-    ];
-    foreach ($map as $facet => $table) {
-      if (!$this->database->schema()->tableExists($table)) {
-        continue;
-      }
-      $column = str_replace('node__', '', $table) . '_target_id';
-      $query = $this->database->select('node_field_data', 'n');
-      $query->join('node__field_event_date', 'fed', 'fed.entity_id = n.nid AND fed.deleted = 0');
-      $query->join($table, 'ref', 'ref.entity_id = n.nid AND ref.deleted = 0');
-      $query->join('taxonomy_term_field_data', 't', 't.tid = ref.' . $column);
-      $query->addField('t', 'name');
-      $query->addExpression('COUNT(DISTINCT n.nid)', 'total');
-      $query->condition('n.type', 'event');
-      $query->condition('n.status', 1);
-      $query->isNotNull('fed.field_event_date_value');
-      $query->groupBy('t.name');
-      $query->orderBy('total', 'DESC');
-      foreach ($query->execute() as $row) {
-        $facets[$facet][$row->name] = (int) $row->total;
-      }
-    }
-
-    $this->cache->set($cache_id, $facets, $this->time->getRequestTime() + 3600, ['node_list:event']);
-    return $facets;
   }
 
   /**
@@ -831,44 +633,6 @@ class TimelineEventService {
       return 'COALESCE(fed.field_event_date_value, ftd.field_timeline_date_value)';
     }
     return 'fed.field_event_date_value';
-  }
-
-  /**
-   * Dateless-event summary (count, optionally the first 500 rows).
-   *
-   * @param bool $full
-   *   TRUE to include row data for admin review.
-   *
-   * @return array
-   *   ['events' => array, 'count' => int].
-   */
-  public function getDatelessEvents(bool $full = FALSE): array {
-    $dateless_events = [];
-
-    $dateless_query = $this->database->select('node_field_data', 'n');
-    $dateless_query->condition('n.type', 'event');
-    $dateless_query->condition('n.status', 1);
-    $dateless_query->leftJoin('node__field_event_date', 'fed', 'n.nid = fed.entity_id');
-    $dateless_query->isNull('fed.field_event_date_value');
-
-    if ($full) {
-      $rows_query = clone $dateless_query;
-      $rows_query->fields('n', ['nid', 'title', 'created', 'status']);
-      $rows_query->range(0, 500);
-      $rows_query->orderBy('n.created', 'DESC');
-      foreach ($rows_query->execute() as $row) {
-        $dateless_events[] = [
-          'id' => $row->nid,
-          'title' => $row->title,
-          'created' => $row->created,
-          'status' => $row->status ? 'Published' : 'Unpublished',
-          'reason' => 'Missing field_event_date value',
-        ];
-      }
-    }
-
-    $count = (int) $dateless_query->countQuery()->execute()->fetchField();
-    return ['events' => $dateless_events, 'count' => $count];
   }
 
 }

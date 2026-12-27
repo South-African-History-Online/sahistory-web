@@ -122,14 +122,8 @@ Manages timeline events and provides query methods.
 ```php
 $event_service = \Drupal::service('saho_timeline.event_service');
 
-// Get events by date range
-$events = $event_service->getEventsByDateRange('2020-01-01', '2020-12-31');
-
 // Get events grouped by period
 $grouped = $event_service->getEventsGroupedByPeriod('decade');
-
-// Search events
-$results = $event_service->searchEvents('apartheid', ['field_category' => 'political']);
 ```
 
 #### TimelineMigrationService
@@ -147,24 +141,11 @@ $results = $migration_service->batchMigrateArticles($article_ids);
 
 ### REST API Endpoints
 
-#### Get Timeline Events
-```
-GET /api/timeline/events
-```
+All endpoints answer GET requests and need the `use timeline api` permission.
 
-Query parameters:
-- `start_date`: Start date (YYYY-MM-DD)
-- `end_date`: End date (YYYY-MM-DD)
-- `category`: Event category
-- `limit`: Number of events
-- `offset`: Pagination offset
-
-Example:
-```javascript
-fetch('/api/timeline/events?start_date=2020-01-01&category=political&limit=10')
-  .then(response => response.json())
-  .then(events => console.log(events));
-```
+- `/api/timeline/v2/index`: compact list of all events on the timeline
+- `/api/timeline/v2/events/{bucket}`: the events of one decade, such as `1970`, or `pre1500`
+- `/api/timeline/v2/event/{node}`: one event
 
 ## Theming
 
