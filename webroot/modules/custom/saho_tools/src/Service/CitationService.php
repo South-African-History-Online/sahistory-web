@@ -11,6 +11,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\node\NodeInterface;
 use Drupal\saho_refs\DisplayRefService;
+use Drupal\saho_tools\Schema\SchemaDates;
 
 /**
  * Service for generating citations.
@@ -23,6 +24,16 @@ use Drupal\saho_refs\DisplayRefService;
  */
 class CitationService {
   use StringTranslationTrait;
+
+  /**
+   * MLA month abbreviations (May, June and July stay unabbreviated).
+   */
+  protected const MLA_MONTHS = [
+    'January' => 'Jan.', 'February' => 'Feb.', 'March' => 'Mar.',
+    'April' => 'Apr.', 'May' => 'May', 'June' => 'June', 'July' => 'July',
+    'August' => 'Aug.', 'September' => 'Sept.', 'October' => 'Oct.',
+    'November' => 'Nov.', 'December' => 'Dec.',
+  ];
 
   /**
    * The entity type manager.
@@ -89,6 +100,11 @@ class CitationService {
     // Extract node data.
     $data = $this->extractNodeData($node);
 
+    $creators = $this->originalCreators($node);
+    if ($creators) {
+      return $this->generateArchivedWorkCitations($data, $creators, $this->originalDate($node));
+    }
+
     // Generate citations in different formats.
     return [
       'harvard' => $this->generateHarvardCitation($data),
@@ -99,6 +115,134 @@ class CitationService {
       'bibtex' => $this->generateBibtexCitation($data),
       'ris' => $this->generateRisCitation($data),
     ];
+  }
+
+  /**
+   * Names the people or organisations that made the work, if recorded.
+   *
+   * The same order of preference as the Creator row on the record page.
+   *
+   * @return string[]
+   *   The names, or an empty array for SAHO's own content.
+   */
+  protected function originalCreators(NodeInterface $node): array {
+    foreach (['field_original_creator', 'field_author'] as $field_name) {
+      if (!$node->hasField($field_name)) {
+        continue;
+      }
+      $names = array_column($node->get($field_name)->getValue(), 'value');
+      $names = array_map(fn($name) => trim(preg_replace('/\s+/u', ' ', strip_tags($name))), $names);
+      $names = array_values(array_filter($names, 'strlen'));
+      if ($names) {
+        return $names;
+      }
+    }
+    return [];
+  }
+
+  /**
+   * Finds the first publication date of the work.
+   *
+   * @return string|null
+   *   'Y-m-d', 'Y-m' or 'Y', or NULL when unknown.
+   */
+  protected function originalDate(NodeInterface $node): ?string {
+    foreach (['field_archive_publication_date', 'field_publication_date_archive'] as $field_name) {
+      if ($node->hasField($field_name) && !$node->get($field_name)->isEmpty()) {
+        $date = SchemaDates::normalize((string) $node->get($field_name)->getValue()[0]['value']);
+        if ($date !== NULL) {
+          return $date;
+        }
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Cites a work by someone else, with SAHO as the archive that holds it.
+   *
+   * @param array $data
+   *   The node data for citation generation.
+   * @param string[] $creators
+   *   The original creators.
+   * @param string|null $date
+   *   The first publication date as 'Y-m-d', 'Y-m' or 'Y'.
+   *
+   * @return array
+   *   The same formats as generateCitations().
+   */
+  protected function generateArchivedWorkCitations(array $data, array $creators, ?string $date): array {
+    $site = $data['site_name'];
+    $url = $data['url'];
+    $title = trim($data['title']);
+    $html_title = Html::escape($title);
+    $title_stop = preg_match('/[.?!]$/', $title) ? '' : '.';
+    $names = count($creators) > 1
+      ? implode(', ', array_slice($creators, 0, -1)) . ' and ' . end($creators)
+      : $creators[0];
+    $names = Html::escape($names);
+    // A name such as "Smith, J." already ends the sentence.
+    $names_stop = rtrim($names, '.') . '.';
+
+    [$year, $month, $day] = array_pad(explode('-', (string) $date), 3, NULL);
+    $month_name = $month ? date('F', mktime(0, 0, 0, (int) $month, 1)) : '';
+    $day = (int) $day ?: '';
+    $day_month = trim($day . ' ' . $month_name);
+    $month_day = trim($month_name . ' ' . $day);
+    $year = $year ?: 'n.d.';
+    $day_month_year = trim($day_month . ' ' . $year);
+    $accessed = (new DrupalDateTime($data['accessed_date']))->format('j F Y');
+
+    $date_stop = rtrim($month_day . ($day ? ', ' : ' ') . $year, '.') . '.';
+    $citations = [
+      'harvard' => sprintf("%s (%s) '%s'%s. Archived by <em>%s</em>. Available at: %s (Accessed: %s).",
+        $names, $year, $html_title, $day_month ? ', ' . $day_month : '', $site, $url, $accessed),
+      'apa' => sprintf('%s (%s). <em>%s</em>%s Archived by %s. Retrieved from %s',
+        $names_stop, $year . ($month_day ? ', ' . $month_day : ''), $html_title, $title_stop, $site, $url),
+      'oxford' => sprintf("%s, '%s', %s, archived by <em>%s</em> [website], %s, (accessed %s).",
+        $names, $html_title, $day_month_year, $site, $url, $accessed),
+      'mla' => sprintf('%s "%s" %s <em>%s</em>, %s. Accessed %s.',
+        $names_stop, $html_title . $title_stop, $date ? strtr($day_month_year, self::MLA_MONTHS) . '.' : '', $site, $url, strtr($accessed, self::MLA_MONTHS)),
+      'chicago' => sprintf('%s "%s" %s Archived by %s. %s.',
+        $names_stop, $html_title . $title_stop, trim($date_stop), $site, $url),
+    ];
+    $citations = array_map(fn($citation) => str_replace('  ', ' ', $citation), $citations);
+
+    $bibtex_escape = fn($text) => strtr($text, [
+      '\\' => '\textbackslash{}',
+      '{' => '\{',
+      '}' => '\}',
+      '&' => '\&',
+      '%' => '\%',
+      '#' => '\#',
+      '$' => '\$',
+      '_' => '\_',
+    ]);
+    $bibtex = [
+      'author = {' . implode(' and ', array_map(fn($name) => '{' . $bibtex_escape($name) . '}', $creators)) . '}',
+      'title = {{' . $bibtex_escape($title) . '}}',
+      $date ? 'year = {' . $year . '}' : NULL,
+      $date ? 'date = {' . $date . '}' : NULL,
+      'url = {' . $url . '}',
+      'urldate = {' . date('Y-m-d') . '}',
+      'note = {Archived by ' . $site . '}',
+    ];
+    $citations['bibtex'] = '@online{' . $this->generateCiteKey($title, $date ? $year : '') . ",\n  "
+      . implode(",\n  ", array_filter($bibtex)) . "\n}";
+
+    $ris = ['TY  - ELEC'];
+    foreach ($creators as $creator) {
+      $ris[] = 'AU  - ' . $creator;
+    }
+    $ris[] = 'TI  - ' . $title;
+    if ($date) {
+      $ris[] = 'PY  - ' . $year;
+      $ris[] = 'DA  - ' . str_replace('-', '/', $date);
+    }
+    array_push($ris, 'UR  - ' . $url, 'Y2  - ' . date('Y/m/d'), 'DP  - ' . $site, 'ER  - ');
+    $citations['ris'] = implode("\n", $ris) . "\n";
+
+    return $citations;
   }
 
   /**
@@ -430,22 +574,14 @@ class CitationService {
    *   The MLA style citation.
    */
   protected function generateMlaCitation(array $data) {
-    // MLA month abbreviations (May, June and July stay unabbreviated).
-    $mla_months = [
-      'January' => 'Jan.', 'February' => 'Feb.', 'March' => 'Mar.',
-      'April' => 'Apr.', 'May' => 'May', 'June' => 'June', 'July' => 'July',
-      'August' => 'Aug.', 'September' => 'Sept.', 'October' => 'Oct.',
-      'November' => 'Nov.', 'December' => 'Dec.',
-    ];
-
     $created_date = new DrupalDateTime($data['created_formatted']);
     $created = $created_date->format('j') . ' '
-      . ($mla_months[$created_date->format('F')] ?? $created_date->format('F')) . ' '
+      . (self::MLA_MONTHS[$created_date->format('F')] ?? $created_date->format('F')) . ' '
       . $created_date->format('Y');
 
     $access_date = new DrupalDateTime($data['accessed_date']);
     $accessed = $access_date->format('j') . ' '
-      . ($mla_months[$access_date->format('F')] ?? $access_date->format('F')) . ' '
+      . (self::MLA_MONTHS[$access_date->format('F')] ?? $access_date->format('F')) . ' '
       . $access_date->format('Y');
 
     // MLA 9 web page with a corporate author identical to the container:
