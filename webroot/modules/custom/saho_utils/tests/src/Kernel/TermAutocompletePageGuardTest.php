@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\saho_utils\Kernel;
 
 use Drupal\Core\Entity\Element\EntityAutocomplete;
+use Drupal\Core\Field\WidgetInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\field\Entity\FieldConfig;
@@ -139,6 +140,7 @@ final class TermAutocompletePageGuardTest extends KernelTestBase {
     $form_display = \Drupal::service('entity_display.repository')->getFormDisplay('node', 'upcomingevent');
     $form_display->setComponent('field_parent', ['type' => 'entity_reference_autocomplete']);
     $widget = $form_display->getRenderer('field_parent');
+    $this->assertInstanceOf(WidgetInterface::class, $widget);
     $form = ['#parents' => []];
     $form_state = new FormState();
     $element = $widget->form($node->get('field_parent'), $form, $form_state);
