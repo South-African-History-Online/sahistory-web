@@ -195,7 +195,7 @@ ddev drush ev "\$node = \Drupal::entityTypeManager()->getStorage('node')->load(1
 
 **Phase 3 (APIs & Optimization)**:
 - `src/Controller/SchemaApiController.php`
-- `saho_tools.module` (hook_robotstxt, SEO meta tags)
+- `saho_tools.module` (SEO meta tags)
 - `saho_tools.routing.yml` (3 new API routes)
 - `SCHEMA_ORG.md`
 - `API.md`
