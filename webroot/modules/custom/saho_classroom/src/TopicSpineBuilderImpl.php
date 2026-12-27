@@ -115,8 +115,8 @@ final class TopicSpineBuilderImpl implements TopicSpineInterface {
         continue;
       }
       $grade_field_present = TRUE;
-      foreach ($topic->get(self::GRADE_FIELD) as $item) {
-        if ((int) $item->target_id === (int) $grade->id()) {
+      foreach ($topic->get(self::GRADE_FIELD)->getValue() as $item) {
+        if ((int) $item['target_id'] === (int) $grade->id()) {
           $matched[] = $topic;
           break;
         }

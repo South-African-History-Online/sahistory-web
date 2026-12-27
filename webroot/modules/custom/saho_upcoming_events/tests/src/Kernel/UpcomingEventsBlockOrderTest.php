@@ -10,6 +10,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\user\Entity\Role;
 
 /**
  * The Upcoming Events block lists the soonest events, not the furthest.
@@ -50,7 +51,7 @@ final class UpcomingEventsBlockOrderTest extends KernelTestBase {
     $this->installConfig(['field', 'filter', 'node']);
     // Anonymous needs to see published nodes for the access-checked query.
     $this->installConfig(['user']);
-    user_role_grant_permissions('anonymous', ['access content']);
+    Role::load('anonymous')->grantPermission('access content')->save();
 
     NodeType::create(['type' => 'upcomingevent', 'name' => 'Upcoming Event'])->save();
     foreach (['field_start_date', 'field_end_date'] as $field) {
