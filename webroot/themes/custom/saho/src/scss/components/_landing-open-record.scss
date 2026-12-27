@@ -102,12 +102,6 @@
   border-bottom: var(--bw-hair) solid var(--border-default);
   background: transparent;
 
-  fieldset + fieldset {
-    margin-top: var(--space-2);
-    padding-top: var(--space-2);
-    border-top: var(--bw-hair) solid var(--border-default);
-  }
-
   // Each facet group is one ruled row: LABEL - chips - SHOW MORE.
   fieldset {
     display: flex;
@@ -127,9 +121,9 @@
     }
   }
 
-  // BEF autosubmit applies chip changes; Apply never renders in the band.
+  // BEF autosubmit hides Apply; its empty wrapper must not leave a gap.
   .form-actions {
-    display: none;
+    margin: 0;
   }
 
   // Free-text search as the rail's leading ruled row: mono label inline
@@ -145,7 +139,7 @@
     padding-bottom: var(--space-2);
     border-bottom: var(--bw-hair) solid var(--border-default);
 
-    label {
+    > .form-label {
       margin: 0;
       font-family: var(--font-mono);
       font-size: 11px;
@@ -189,7 +183,8 @@
     /* biome-ignore lint/complexity/noImportantStyles: counters Bootstrap's !important .mb-3 margin utility */
     margin: 0 !important;
   }
-  .fieldset-legend {
+  .fieldset-legend,
+  .fieldset-legend label {
     margin-bottom: 0;
     font-family: var(--font-mono);
     font-size: 11px;
@@ -235,8 +230,10 @@
   }
 
   // Square mono chips (min 44px targets) for checkbox labels + BEF links.
-  .form-check-label,
+  .form-item > .form-check-label,
   .bef-link {
+    margin: 0;
+    box-shadow: none;
     // A legacy rule forces label width 100%; chips shrink-wrap.
     width: auto;
     flex: 0 0 auto;
@@ -288,13 +285,25 @@
   fieldset {
     border: 0;
     padding: 0;
-    margin: 0;
+    /* biome-ignore lint/complexity/noImportantStyles: counters Bootstrap's !important .mb-3 margin utility */
+    margin: 0 !important;
     min-width: 0;
     background: none;
   }
 
-  .form-checkboxes:not(.bef-checkboxes),
-  fieldset > div {
+  fieldset + fieldset {
+    /* biome-ignore lint/complexity/noImportantStyles: counters the reset above */
+    margin-top: var(--space-2) !important;
+    padding-top: var(--space-2);
+    border-top: var(--bw-hair) solid var(--border-default);
+  }
+
+  .form-item-search + fieldset {
+    /* biome-ignore lint/complexity/noImportantStyles: counters the reset above */
+    margin-top: var(--space-2) !important;
+  }
+
+  .form-checkboxes:not(.bef-checkboxes) {
     display: block;
     width: 100%;
   }
