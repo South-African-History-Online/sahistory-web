@@ -72,7 +72,7 @@ fi
 
 # Composer
 echo -e "${YELLOW}[2/4] Installing dependencies...${NC}"
-composer install --no-dev --optimize-autoloader >> "${LOG_FILE}" 2>&1 || error_exit "Composer failed"
+scripts/composer-install.sh >> "${LOG_FILE}" 2>&1 || error_exit "Composer failed"
 echo -e "${GREEN}✓ Dependencies updated${NC}"
 
 # Maintenance mode

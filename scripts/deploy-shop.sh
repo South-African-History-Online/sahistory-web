@@ -49,7 +49,7 @@ echo -e "${GREEN}✓ Code current${NC}"
 
 # Composer
 echo -e "${YELLOW}[2/4] Verifying dependencies...${NC}"
-composer install --no-dev --optimize-autoloader >> "${LOG_FILE}" 2>&1 || error_exit "Composer failed"
+scripts/composer-install.sh >> "${LOG_FILE}" 2>&1 || error_exit "Composer failed"
 echo -e "${GREEN}✓ Dependencies OK${NC}"
 
 # Maintenance mode
