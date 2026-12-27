@@ -79,7 +79,6 @@ jobs:
         uses: ./.github/actions/smoke-test
         with:
           base_url: ${{ secrets.STAGING_BASE_URL }}
-          mode: maintenance
 
       - name: Notify on Success
         if: success()
@@ -127,15 +126,15 @@ jobs:
             echo "✓ Production deployment complete"
           ENDSSH
 
+      - name: Post-deploy smoke test
+        run: |
+          ssh -i ~/.ssh/deploy_key -p 2278 ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
+            'cd ${{ secrets.DEPLOY_PATH_PROD }} && scripts/smoke-test.sh'
+
       - name: Cleanup
         if: always()
         run: |
           rm -f ~/.ssh/deploy_key
-
-      - name: Post-deploy smoke test
-        uses: ./.github/actions/smoke-test
-        with:
-          base_url: https://sahistory.org.za
 
       - name: Notify on Success
         if: success()
@@ -145,7 +144,7 @@ jobs:
       - name: Notify on Failure
         if: failure()
         run: |
-          echo "::error::Production deployment failed for ${{ github.ref_name }}"
+          echo "::error::Production deployment or its page test failed for ${{ github.ref_name }}"
 
   # Ad-hoc deploys (Run workflow). The production choice passes through
   # the same environment approval gate as a release promotion. NOTE: this
@@ -208,23 +207,22 @@ jobs:
             echo "✓ Staging deployment complete"
           ENDSSH
 
+      - name: Post-deploy smoke test (production)
+        if: github.event.inputs.environment == 'production'
+        run: |
+          ssh -i ~/.ssh/deploy_key -p 2278 ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
+            'cd ${{ secrets.DEPLOY_PATH_PROD }} && scripts/smoke-test.sh'
+
       - name: Cleanup
         if: always()
         run: |
           rm -f ~/.ssh/deploy_key
-
-      - name: Post-deploy smoke test (production)
-        if: github.event.inputs.environment == 'production'
-        uses: ./.github/actions/smoke-test
-        with:
-          base_url: https://sahistory.org.za
 
       - name: Post-deploy smoke test (staging)
         if: github.event.inputs.environment == 'staging'
         uses: ./.github/actions/smoke-test
         with:
           base_url: ${{ secrets.STAGING_BASE_URL }}
-          mode: maintenance
 
       - name: Notify on Success
         if: success()
