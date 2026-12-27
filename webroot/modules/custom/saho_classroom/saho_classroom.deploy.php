@@ -119,3 +119,82 @@ function saho_classroom_deploy_backfill_sibling_caps_topics(array &$sandbox): st
   }
   return $message;
 }
+
+/**
+ * Add the topic name to classroom titles that only gave a topic number.
+ *
+ * Learners search for "French Revolution grade 10", not only for "Topic 3".
+ * Titles that no longer look like "Grade N - Topic M Something" are left
+ * alone, and pathauto keeps the existing address.
+ */
+function saho_classroom_deploy_name_topics_in_titles(): string {
+  $topics = [
+    'History Grade 10 - Topic 1: The world around 1600' => [
+      150310 => 'Overview',
+      150311 => 'Glossary',
+    ],
+    'History Grade 10 - Topic 2: European expansion and conquest' => [
+      150455 => 'Overview',
+      150457 => 'Glossary',
+      150458 => 'Essay questions',
+      150459 => 'Source-based questions',
+    ],
+    'History Grade 10 - Topic 3: The French Revolution' => [
+      150257 => 'Overview',
+      150258 => 'Glossary',
+      150259 => 'Essay questions',
+      150260 => 'Source-based questions',
+    ],
+    'History Grade 10 - Topic 4: Southern Africa after 1750' => [
+      150514 => 'Source-based questions',
+      150636 => 'Essay questions and answers',
+    ],
+    'History Grade 10 - Topic 6: South African War and Union' => [
+      150576 => 'Glossary',
+      150577 => 'Essay questions and answers',
+      150578 => 'Source-based questions and answers',
+      150631 => 'Overview',
+    ],
+    'History Grade 11 - Topic 1: Communism in Russia' => [
+      150760 => 'Overview',
+      150761 => 'Glossary',
+      150763 => 'Essay questions',
+      150764 => 'Source-based questions',
+    ],
+    'History Grade 11 - Topic 2: Capitalism in the USA' => [
+      150865 => 'Overview',
+      150882 => 'Glossary',
+      150883 => 'Essay questions',
+      150884 => 'Source-based questions',
+    ],
+    'History Grade 11 - Topic 3: Ideas of race' => [
+      150989 => 'Overview',
+      150994 => 'Glossary',
+      150995 => 'Essay questions',
+      150996 => 'Source-based questions',
+    ],
+    'History Grade 11 - Topic 4: Nationalism' => [
+      124422 => 'Timeline',
+      151091 => 'Overview',
+      151092 => 'Glossary',
+      151094 => 'Essay questions',
+      151095 => 'Source-based questions',
+    ],
+  ];
+  $storage = \Drupal::entityTypeManager()->getStorage('node');
+  $changed = 0;
+  foreach ($topics as $topic => $pages) {
+    foreach ($storage->loadMultiple(array_keys($pages)) as $nid => $node) {
+      if (!preg_match('/^(History )?Grade \d+ (- )?Topic \d+ [^:]+$/u', (string) $node->label())) {
+        continue;
+      }
+      $node->setTitle($topic . ' - ' . $pages[$nid]);
+      $node->setNewRevision(TRUE);
+      $node->setRevisionLogMessage('Added the topic name to the title.');
+      $node->setRevisionCreationTime(\Drupal::time()->getRequestTime());
+      $node->save();
+      $changed++;
+    }
+  }
+  return sprintf('Named the topic in %d classroom titles.', $changed);
+}
