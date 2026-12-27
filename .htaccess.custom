@@ -136,6 +136,11 @@ ErrorDocument 403 /403.shtml
   # never a valid URL and each hit costs a full Drupal 404 bootstrap.
   RewriteRule ^([a-z]{2,3}/)?ref/[A-Z]-[0-9]+\.$ - [F,L]
 
+  # A script somewhere builds record URLs from an empty value: /people/null,
+  # /archive/null, /taxonomy/features/null (#606). None is ever a page and each
+  # hit costs a full Drupal 404 bootstrap.
+  RewriteRule ^([^/]+/){0,3}null/?$ - [F,L]
+
   # Meta's crawler (meta-externalagent) walks /search pagination in bursts
   # of 4-5k req/hour (2026-09-19: 7,961 /search hits in a day, up to
   # page=790), each a Solr query plus a full bootstrap. /search is noindex
