@@ -100,7 +100,7 @@ class CitationService {
     // Extract node data.
     $data = $this->extractNodeData($node);
 
-    $creators = $this->readNames($node, ['field_original_creator', 'field_author']);
+    $creators = $this->originalCreators($node);
     if ($creators) {
       return $this->generateArchivedWorkCitations($data, $creators, $this->originalDate($node));
     }
@@ -118,18 +118,15 @@ class CitationService {
   }
 
   /**
-   * Reads names from the first of the given fields that has any.
+   * Names the people or organisations that made the work, if recorded.
    *
-   * @param \Drupal\node\NodeInterface $node
-   *   The node.
-   * @param string[] $field_names
-   *   The fields, in order of preference.
+   * The same order of preference as the Creator row on the record page.
    *
    * @return string[]
-   *   The names, or an empty array when nobody is recorded.
+   *   The names, or an empty array for SAHO's own content.
    */
-  protected function readNames(NodeInterface $node, array $field_names): array {
-    foreach ($field_names as $field_name) {
+  protected function originalCreators(NodeInterface $node): array {
+    foreach (['field_original_creator', 'field_author'] as $field_name) {
       if (!$node->hasField($field_name)) {
         continue;
       }
@@ -211,9 +208,19 @@ class CitationService {
     ];
     $citations = array_map(fn($citation) => str_replace('  ', ' ', $citation), $citations);
 
+    $bibtex_escape = fn($text) => strtr($text, [
+      '\\' => '\textbackslash{}',
+      '{' => '\{',
+      '}' => '\}',
+      '&' => '\&',
+      '%' => '\%',
+      '#' => '\#',
+      '$' => '\$',
+      '_' => '\_',
+    ]);
     $bibtex = [
-      'author = {' . implode(' and ', array_map(fn($name) => '{' . $this->escapeBibtex($name) . '}', $creators)) . '}',
-      'title = {{' . $this->escapeBibtex($title) . '}}',
+      'author = {' . implode(' and ', array_map(fn($name) => '{' . $bibtex_escape($name) . '}', $creators)) . '}',
+      'title = {{' . $bibtex_escape($title) . '}}',
       $date ? 'year = {' . $year . '}' : NULL,
       $date ? 'date = {' . $date . '}' : NULL,
       'url = {' . $url . '}',
@@ -267,9 +274,8 @@ class CitationService {
     $created_year = $created_date->format('Y');
     $created_formatted = $created_date->format('F j, Y');
 
-    // A named author of a SAHO article, or SAHO itself. Not for places: there
-    // the field mostly holds the person who entered the data.
-    $author = $node->bundle() === 'place' ? NULL : $this->readNames($node, ['field_article_author'])[0] ?? NULL;
+    // Always use South African History Online (SAHO) as the author.
+    $author = 'South African History Online (SAHO)';
 
     // Get the current date for "accessed on" part of citations.
     $current_date = new DrupalDateTime();
@@ -479,8 +485,8 @@ class CitationService {
     // Harvard format for website: Author (Year) 'Article Title', Website Name,
     // Day Month. Available at: URL (Accessed: Day Month Year).
     $citation = sprintf(
-          '%s (%s) \'%s\', <em>%s</em>, %s %s. Available at: %s (Accessed: %s %s %s).',
-          $data['author'] ? Html::escape($data['author']) : '<em>' . $data['site_name'] . '</em>',
+          '<em>%s</em> (%s) \'%s\', <em>%s</em>, %s %s. Available at: %s (Accessed: %s %s %s).',
+          $data['site_name'],
           $created_year,
           Html::escape($data['title']),
           $data['site_name'],
@@ -515,7 +521,7 @@ class CitationService {
     // Website name. URL.
     $citation = sprintf(
           '%s. (%s, %s %s). <em>%s</em>. %s. %s',
-          rtrim(Html::escape($data['author'] ?? $data['site_name']), '.'),
+          $data['site_name'],
           $created_year,
           $created_month,
           $created_day,
@@ -546,10 +552,9 @@ class CitationService {
     // Oxford format for website: Website name, Page Title [website],
     // URL, (accessed Day Month Year).
     $citation = sprintf(
-          '%s, %s [website], %s%s, (accessed %s %s %s).',
-          $data['author'] ? Html::escape($data['author']) : '<em>' . $data['site_name'] . '</em>',
+          '<em>%s</em>, %s [website], %s, (accessed %s %s %s).',
+          $data['site_name'],
           Html::escape($data['title']),
-          $data['author'] ? '<em>' . $data['site_name'] . '</em>, ' : '',
           $data['url'],
           $access_day,
           $access_month,
@@ -582,8 +587,7 @@ class CitationService {
     // MLA 9 web page with a corporate author identical to the container:
     // start with the title, italicise the container, day-month-year dates.
     return sprintf(
-      '%s"%s." <em>%s</em>, %s, %s. Accessed %s.',
-      $data['author'] ? rtrim(Html::escape($data['author']), '.') . '. ' : '',
+      '"%s." <em>%s</em>, %s, %s. Accessed %s.',
       Html::escape($data['title']),
       $data['site_name'],
       $created,
@@ -610,7 +614,7 @@ class CitationService {
     // publication date exists, and every record carries one.)
     return sprintf(
       '%s. "%s." %s. %s. %s.',
-      rtrim(Html::escape($data['author'] ?? $data['site_name']), '.'),
+      $data['site_name'],
       Html::escape($data['title']),
       $data['site_name'],
       $created,
@@ -633,7 +637,7 @@ class CitationService {
 
     // BibTeX format for online resource.
     $bibtex = "@online{" . $cite_key . ",\n";
-    $bibtex .= "  author = {{" . $this->escapeBibtex($data['author'] ?? $data['site_name']) . "}},\n";
+    $bibtex .= "  author = {{" . $data['site_name'] . "}},\n";
     $bibtex .= "  title = {{" . $data['title'] . "}},\n";
     $bibtex .= "  year = {" . $data['created_year'] . "},\n";
     $bibtex .= "  url = {" . $data['url'] . "},\n";
@@ -656,7 +660,7 @@ class CitationService {
   protected function generateRisCitation(array $data) {
     // RIS format for web page.
     $ris = "TY  - ELEC\n";
-    $ris .= "AU  - " . ($data['author'] ?? $data['site_name']) . "\n";
+    $ris .= "AU  - " . $data['site_name'] . "\n";
     $ris .= "TI  - " . $data['title'] . "\n";
     $ris .= "PY  - " . $data['created_year'] . "\n";
     $ris .= "DA  - " . date('Y/m/d', strtotime($data['created_formatted'])) . "\n";
@@ -666,22 +670,6 @@ class CitationService {
     $ris .= "ER  - \n";
 
     return $ris;
-  }
-
-  /**
-   * Escapes the characters that have a meaning in BibTeX.
-   */
-  protected function escapeBibtex(string $text): string {
-    return strtr($text, [
-      '\\' => '\textbackslash{}',
-      '{' => '\{',
-      '}' => '\}',
-      '&' => '\&',
-      '%' => '\%',
-      '#' => '\#',
-      '$' => '\$',
-      '_' => '\_',
-    ]);
   }
 
   /**
