@@ -5,6 +5,7 @@ check_links_types: 0
 default_url_scheme: 'http://'
 base_path: ''
 search_published_contents_only: false
+check_translations: true
 extract:
   from_a: true
   from_audio: false
@@ -13,18 +14,13 @@ extract:
   from_img: true
   from_object: false
   from_video: false
-  filter_blacklist:
-    editor_file_reference: editor_file_reference
-    filter_align: filter_align
-    filter_caption: filter_caption
-    filter_autop: filter_autop
-    media_embed: media_embed
-    filter_htmlcorrector: '0'
-    filter_html: '0'
-    filter_html_escape: '0'
-    filter_image_lazy_load: '0'
-    filter_html_image_secure: '0'
-    filter_url: '0'
+  process_text_format: false
+  filter_blocklist:
+    - editor_file_reference
+    - filter_align
+    - filter_autop
+    - filter_caption
+    - media_embed
 check:
   connections_max: 8
   connections_max_per_domain: 2
@@ -35,6 +31,9 @@ check:
   library: core
   interval: 1209600
   useragent: 'Drupal (+https://drupal.org/)'
+  disable_cron: false
+  verify_ssl: true
+  max_redirects: 0
 error:
   action_status_code_301: 0
   action_status_code_404: 0

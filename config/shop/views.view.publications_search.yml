@@ -4,6 +4,7 @@ status: true
 dependencies:
   config:
     - search_api.index.products
+    - system.menu.main
   module:
     - search_api
 id: publications_search
@@ -204,11 +205,11 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
-        - url
         - url.query_args
-      tags: {  }
+      tags:
+        - 'config:search_api.index.products'
+        - 'search_api_list:products'
   page_1:
     id: page_1
     display_title: Page
@@ -227,8 +228,10 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
+        - 'facets_filter:f'
         - 'languages:language_interface'
-        - url
         - url.query_args
-      tags: {  }
+      tags:
+        - 'config:facets.facet.publication_category'
+        - 'config:search_api.index.products'
+        - 'search_api_list:products'
