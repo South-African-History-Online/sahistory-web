@@ -3107,10 +3107,14 @@ function _saho_record_date(string $value): string {
     }
     // Partial ISO: zeroed day ("1993-12-00") or month ("1993-00-00").
     if ($m[3] === '00' && (int) $m[2] >= 1 && (int) $m[2] <= 12) {
-      return date('F Y', mktime(12, 0, 0, (int) $m[2], 1, (int) $m[1]));
+      return date($m[1] === '0000' ? 'F' : 'F Y', mktime(12, 0, 0, (int) $m[2], 1, (int) $m[1]));
     }
     if ($m[2] === '00') {
       return $m[1];
+    }
+    // Unknown year ("0000-08-09"): show the day and month. 2000 is a leap year.
+    if ($m[1] === '0000' && checkdate((int) $m[2], (int) $m[3], 2000)) {
+      return date('j F', mktime(12, 0, 0, (int) $m[2], (int) $m[3], 2000));
     }
   }
   // Hyphenated legacy form: "19-September-1925".
