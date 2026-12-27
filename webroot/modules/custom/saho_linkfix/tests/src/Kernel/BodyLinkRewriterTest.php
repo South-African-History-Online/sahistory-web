@@ -26,6 +26,7 @@ final class BodyLinkRewriterTest extends KernelTestBase {
     'field',
     'filter',
     'text',
+    'text_with_summary',
     'node',
     'saho_linkfix',
   ];

@@ -288,3 +288,41 @@ function db_fixes_update_11004() {
   \Drupal::logger('db_fixes')->info($message);
   return $message;
 }
+
+/**
+ * Replaces two display plugins that no longer exist.
+ *
+ * Geolocation 4 dropped the geolocation_leaflet widget and the Glazed builder
+ * formatter left with that theme. Drupal already falls back to the defaults set
+ * here, but the text module post-updates in core 11.5 abort on a missing
+ * plugin, and they run before config import.
+ */
+function db_fixes_update_11005() {
+  $config_factory = \Drupal::configFactory();
+  $replacements = [
+    [
+      'core.entity_form_display.node.place.default',
+      'content.field_geolocation',
+      'geolocation_leaflet',
+      'geolocation_latlng',
+    ],
+    [
+      'views.view.history_in_images',
+      'display.default.display_options.fields.field_source',
+      'glazed_builder_text',
+      'text_default',
+    ],
+  ];
+  $replaced = [];
+  foreach ($replacements as [$name, $path, $old, $new]) {
+    $config = $config_factory->getEditable($name);
+    if ($config->get("$path.type") !== $old) {
+      continue;
+    }
+    $config->set("$path.type", $new)->set("$path.settings", [])->save();
+    $replaced[] = $old;
+  }
+  return $replaced === []
+    ? t('No removed display plugins in use.')
+    : t('Replaced removed display plugins: @plugins.', ['@plugins' => implode(', ', $replaced)]);
+}
