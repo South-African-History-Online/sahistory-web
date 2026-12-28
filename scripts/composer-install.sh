@@ -21,6 +21,11 @@ if ! cmp -s patches.lock.json "$APPLIED"; then
         }
         echo implode(" ", array_keys($names));
     ' patches.lock.json "$APPLIED")
+    # A visitor who arrives while a module is gone makes PHP remember its classes
+    # as missing until PHP restarts. Apache answers 503 as long as this file exists.
+    trap 'rm -f webroot/.updating' EXIT
+    touch webroot/.updating
+    sleep 3
     # Removed first, so that a failed reinstall is tried again next time.
     rm -f "$APPLIED"
     # Packages installed from git refuse a reinstall because the old patch counts
