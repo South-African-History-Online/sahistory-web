@@ -54,9 +54,6 @@ class BirthdayDateForm extends FormBase {
     $form['#prefix'] = '<div id="tdih-birthday-form-wrapper">';
     $form['#suffix'] = '</div>';
 
-    // Hide the Spam Master text.
-    $form['#after_build'][] = [$this, 'hideSpamMasterText'];
-
     // Add a title for the form.
     $form['title'] = [
       '#type' => 'html_tag',
@@ -319,33 +316,6 @@ class BirthdayDateForm extends FormBase {
     // This form is primarily handled via AJAX, so we don't need to do anything.
     // The form state is rebuilt to show the selected events.
     $form_state->setRebuild(TRUE);
-  }
-
-  /**
-   * After build callback to hide the Spam Master text.
-   *
-   * @param array $form
-   *   The form array.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state.
-   *
-   * @return array
-   *   The modified form.
-   */
-  public function hideSpamMasterText(array $form, FormStateInterface $form_state) {
-    // Add CSS to hide the Spam Master text.
-    $form['#attached']['html_head'][] = [
-      [
-        '#type' => 'html_tag',
-        '#tag' => 'style',
-        '#value' => '.tdih-birthday-form .spam-master-message { ' .
-          'display: none !important; ' .
-          '}',
-      ],
-      'tdih_hide_spam_master',
-    ];
-
-    return $form;
   }
 
 }
