@@ -198,3 +198,60 @@ function saho_classroom_deploy_name_topics_in_titles(): string {
   }
   return sprintf('Named the topic in %d classroom titles.', $changed);
 }
+
+/**
+ * Fill in the empty synopsis of the classroom topic pages.
+ *
+ * Search results show the synopsis. Without one they showed an image caption,
+ * a heading or a note to editors. A synopsis an editor has written is kept.
+ */
+function saho_classroom_deploy_topic_synopses(): string {
+  $synopses = [
+    150257 => 'Overview of the French Revolution for Grade 10 History: liberty, equality, fraternity and individual freedom in the late 18th century.',
+    150258 => 'Key terms for the French Revolution, explained for Grade 10 History, Topic 3.',
+    150259 => 'What were the causes of the French Revolution? Grade 10 History essay questions with worked answers and past exam papers.',
+    150260 => 'Source-based questions on the French Revolution for Grade 10 History, with sources on Robespierre, Versailles and the Rights of Man.',
+    150310 => 'Overview for Grade 10 History: Ming China, the Songhai empire, Mughal India and Europe before European expansion.',
+    150311 => 'Key terms for the world around 1600, explained for Grade 10 History, Topic 1.',
+    150455 => 'How and why Europe colonised large parts of the world, and what it meant for the colonised. Overview for Grade 10 History, Topic 2.',
+    150457 => 'Key terms for European expansion and conquest, explained for Grade 10 History, Topic 2.',
+    150458 => 'Grade 10 History essay on the impact of the slave trade and colonisation on indigenous societies at the Cape, with past exam papers.',
+    150459 => 'Source-based questions on European expansion and conquest for Grade 10 History, Topic 2, with past exam papers.',
+    150514 => 'Source-based questions on the Mfecane and southern Africa after 1750, from the Grade 10 History exemplar paper.',
+    150636 => "Shaka Zulu's legacy: Grade 10 History essay questions and answers on southern Africa after 1750, with sources.",
+    150576 => 'Key terms for the South African War and Union, explained for Grade 10 History, Topic 6.',
+    150577 => 'The impact of the 1913 Land Act: Grade 10 History essay questions and answers, with past exam papers.',
+    150578 => 'Source-based questions and answers on the 1913 Land Act for Grade 10 History, Topic 6, with past exam papers.',
+    150631 => 'Gold on the Witwatersrand, mining, migrant labour and the South African War. Overview for Grade 10 History, Topic 6.',
+    150760 => 'What is communism, and how did it come to Russia? Overview of Russia from 1900 to 1940 for Grade 11 History, Topic 1.',
+    150761 => 'Key terms for communism in Russia, from Bolshevik to capitalism, explained for Grade 11 History, Topic 1.',
+    150763 => 'To what extent did Stalin transform Russia into a superpower by 1939? Grade 11 History essay question with a worked answer.',
+    150764 => 'Source-based questions on communism in Russia for Grade 11 History, with tips on how to answer them.',
+    150865 => 'Overview of capitalism in the USA from 1900 to 1940 for Grade 11 History, Topic 2.',
+    150882 => 'Key terms for capitalism in the USA, such as the American Dream, explained for Grade 11 History, Topic 2.',
+    150883 => "Did Roosevelt's New Deal succeed against the Great Depression? Grade 11 History essay question with a worked answer.",
+    150884 => 'Source-based questions on the Great Depression and capitalism in the USA for Grade 11 History, Topic 2.',
+    150989 => 'How ideas of race and eugenics were used in the late 19th and 20th centuries. Overview for Grade 11 History, Topic 3.',
+    150994 => 'Key terms for ideas of race and Nazi Germany, explained for Grade 11 History, Topic 3.',
+    150995 => 'Grade 11 History essays on ideas of race: government policy towards Aboriginal Australians, and Nazi Germany, with worked answers.',
+    150996 => 'Source-based questions on Nazi Germany, the Nuremberg laws and the Holocaust for Grade 11 History, Topic 3.',
+    124422 => 'Timeline of nationalism in South Africa from 1902, for Grade 11 History, Topic 4.',
+    151091 => 'Overview of nationalism in South Africa, Africa and the Middle East for Grade 11 History, Topic 4.',
+    151092 => 'Key terms for nationalism, explained for Grade 11 History, Topic 4.',
+    151094 => 'How did the loss of rights in the early 1900s lead to African nationalism? Grade 11 History essay question with a worked answer.',
+    151095 => 'Source-based questions on Afrikaner nationalism and the Six-Day War for Grade 11 History, Topic 4.',
+  ];
+  $filled = 0;
+  foreach (\Drupal::entityTypeManager()->getStorage('node')->loadMultiple(array_keys($synopses)) as $nid => $node) {
+    if (!$node->hasField('field_synopsis') || !$node->get('field_synopsis')->isEmpty()) {
+      continue;
+    }
+    $node->set('field_synopsis', ['value' => $synopses[$nid], 'format' => 'plain_text']);
+    $node->setNewRevision(TRUE);
+    $node->setRevisionLogMessage('Added a synopsis for search results.');
+    $node->setRevisionCreationTime(\Drupal::time()->getRequestTime());
+    $node->save();
+    $filled++;
+  }
+  return sprintf('Filled in the synopsis of %d classroom pages.', $filled);
+}

@@ -14,6 +14,7 @@ use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\search_api\Query\QueryInterface as SearchApiQueryInterface;
 use Solarium\Core\Query\QueryInterface as SolariumQueryInterface;
 use Solarium\QueryType\Select\Query\Query as SolrSelectQuery;
+use Drupal\saho_tools\SearchDescription;
 use Drupal\saho_utils\LandingTypes;
 
 /**
@@ -599,6 +600,11 @@ function saho_tools_metatags_alter(array &$metatags, array &$context) {
     return;
   }
 
+  $path = \Drupal::service('path_alias.manager')->getAliasByPath(\Drupal::service('path.current')->getPath());
+  if (isset(SearchDescription::PAGES[$path])) {
+    $metatags['description'] = SearchDescription::PAGES[$path];
+  }
+
   // Check if context is an array and contains an entity.
   if (!is_array($context) || empty($context['entity'])) {
     return;
@@ -609,6 +615,19 @@ function saho_tools_metatags_alter(array &$metatags, array &$context) {
     $node = $context['entity'];
     $node_type = $node->getType();
     $image_url = '';
+
+    $description = NULL;
+    if ($node->hasField('field_synopsis') && !$node->get('field_synopsis')->isEmpty()) {
+      $description = '[node:field_synopsis]';
+    }
+    elseif ($node->hasField('body') && ($body = $node->get('body')->getValue()) && trim($body[0]['summary'] ?? '') === '') {
+      $description = SearchDescription::skipOpening((string) $body[0]['value']);
+    }
+    if ($description !== NULL && !isset(SearchDescription::PAGES[$path])) {
+      foreach (array_intersect(['description', 'og_description', 'twitter_cards_description'], array_keys($metatags)) as $tag) {
+        $metatags[$tag] = $description;
+      }
+    }
 
     // Define a mapping of content types to their image fields in priority order.
     $type_field_map = [

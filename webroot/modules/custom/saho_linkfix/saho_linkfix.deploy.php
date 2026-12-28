@@ -29,3 +29,18 @@ function saho_linkfix_deploy_redirect_popular_missing_pages(): string {
   $result = \Drupal::service('saho_linkfix.redirect_writer')->apply($specs, ['dry_run' => FALSE]);
   return sprintf('Created %d redirects, %d already existed.', $result['stats']['created'], $result['stats']['skipped_existing']);
 }
+
+/**
+ * Redirect the old Black Consciousness addresses people still type (#748).
+ */
+function saho_linkfix_deploy_redirect_black_consciousness(): string {
+  $specs = [];
+  foreach (['', '/biko/history', '/index.htm'] as $suffix) {
+    $specs[] = [
+      'source_path' => 'pages/governance-projects/black-consciousness' . $suffix,
+      'uri' => 'internal:/article/black-consciousness-movement-bcm',
+    ];
+  }
+  $result = \Drupal::service('saho_linkfix.redirect_writer')->apply($specs, ['dry_run' => FALSE]);
+  return sprintf('Created %d redirects, %d already existed.', $result['stats']['created'], $result['stats']['skipped_existing']);
+}
