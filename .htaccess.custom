@@ -105,6 +105,11 @@ ErrorDocument 403 /403.shtml
 <IfModule mod_rewrite.c>
   RewriteEngine on
 
+  # scripts/composer-install.sh creates this file while it replaces modules.
+  ErrorDocument 503 "South African History Online is being updated. Please try again in a minute."
+  RewriteCond %{DOCUMENT_ROOT}/.updating -f
+  RewriteRule ^ - [R=503,L]
+
   # The installer and rebuild front controllers are never needed on an
   # installed site (drush handles both) and install.php is a recurring
   # attack surface (SA-CORE-2026-019), so serve the static 403 before PHP
