@@ -1,0 +1,17 @@
+diff --git a/payfast/src/Plugin/Commerce/PaymentGateway/OffsiteRedirect.php b/payfast/src/Plugin/Commerce/PaymentGateway/OffsiteRedirect.php
+index d485bf3..a58ac10 100644
+--- a/payfast/src/Plugin/Commerce/PaymentGateway/OffsiteRedirect.php
++++ b/payfast/src/Plugin/Commerce/PaymentGateway/OffsiteRedirect.php
+@@ -226,6 +226,12 @@ class OffsiteRedirect extends OffsitePaymentGatewayBase
+             }
+         }
+ 
++        // Payfast also confirms payments made to other merchants.
++        if (!$pfError && (string) ($pfData['merchant_id'] ?? '') !== (string) $this->getConfiguration()['merchant_id']) {
++            $pfError  = true;
++            $pfErrMsg = 'Payment was made to another merchant';
++        }
++
+         $this->processOrder($pfError, $pfData, $pfErrMsg);
+     }
+ 
