@@ -9,12 +9,15 @@ use Drupal\jsonapi\ResourceType\ResourceType;
 use Drupal\jsonapi\Routing\Routes;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Refuses JSON:API requests that reach for accounts or other personal data.
+ * Refuses JSON:API requests from strangers, and requests for personal data.
+ *
+ * Only the import accounts use JSON:API, so visitors get no access at all.
  *
  * Disabling the resource types instead is not enough: Drupal then no longer
  * validates filters that go through a reference to them.
@@ -49,12 +52,15 @@ final class JsonApiPrivateDataGuard implements EventSubscriberInterface {
   }
 
   /**
-   * Stops requests for personal data.
+   * Stops anonymous requests and requests for personal data.
    */
   public function onRequest(RequestEvent $event): void {
     $request = $event->getRequest();
     if (!$request->attributes->get(Routes::JSON_API_ROUTE_FLAG_KEY) || $this->currentUser->hasPermission('administer users')) {
       return;
+    }
+    if ($this->currentUser->isAnonymous()) {
+      throw new AccessDeniedHttpException('Sign in to use this service.');
     }
     $type = $request->attributes->get(Routes::RESOURCE_TYPE_KEY);
     if ($type instanceof ResourceType && in_array($type->getEntityTypeId(), self::PRIVATE_TYPES, TRUE)) {

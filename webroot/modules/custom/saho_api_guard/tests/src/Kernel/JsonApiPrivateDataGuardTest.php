@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\saho_api_guard\Kernel;
 
+use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -46,10 +47,27 @@ final class JsonApiPrivateDataGuardTest extends KernelTestBase {
     $this->installSchema('node', ['node_access']);
     $this->installConfig(['system', 'user', 'filter', 'node', 'saho_api_guard']);
     Role::load(RoleInterface::ANONYMOUS_ID)->grantPermission('access content')->save();
+    Role::load(RoleInterface::AUTHENTICATED_ID)->grantPermission('access content')->save();
     NodeType::create(['type' => 'article', 'name' => 'Article'])->save();
     $author = User::create(['name' => 'editor', 'mail' => 'editor@example.com', 'status' => 1]);
     $author->save();
     Node::create(['type' => 'article', 'title' => 'Published page', 'uid' => $author->id(), 'status' => 1])->save();
+    // The first account may do everything, so sign in with another one.
+    $importer = User::create(['name' => 'importer', 'status' => 1]);
+    $importer->save();
+    $this->container->get('current_user')->setAccount($importer);
+  }
+
+  /**
+   * Visitors who are not signed in get nothing.
+   */
+  public function testVisitorsAreRefused(): void {
+    $this->container->get('current_user')->setAccount(new AnonymousUserSession());
+    foreach (['/jsonapi', '/jsonapi/node/article', '/jsonapi/user/user', '/jsonapi/node/article?filter[title]=x'] as $path) {
+      [$status, $body] = $this->get($path);
+      $this->assertSame(403, $status, $path);
+      $this->assertStringNotContainsString('Published page', $body, $path);
+    }
   }
 
   /**
