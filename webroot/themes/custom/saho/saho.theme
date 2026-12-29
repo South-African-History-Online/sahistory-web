@@ -3632,7 +3632,8 @@ function _saho_record_citation_props(NodeInterface $node): array {
  *   - link_original (bool, FALSE): wrap the image in a link to the original.
  *   - loading (string, 'lazy'): the img loading attribute (lazy|eager).
  *   - native_width (bool, FALSE): cap the figure at the stored image width so
- *     a small original is never upscaled.
+ *     a small original is never upscaled. Landscape images always are, because
+ *     they span the column.
  *
  * @return array
  *   saho:saho-image-credit props, or [] when there is no real image.
@@ -3688,7 +3689,7 @@ function _saho_record_image_props(NodeInterface $node, string $image_field, stri
     'position' => saho_focal_object_position((string) $file->getFileUri(), $width > 0 ? $width : NULL, $height > 0 ? $height : NULL),
   ];
   // The stored width only describes the original file, not a derivative.
-  if ($options['native_width'] && $options['image_style'] === NULL && $width > 0) {
+  if (($options['native_width'] || $orientation === 'landscape') && $options['image_style'] === NULL && $width > 0) {
     $props['max_width'] = $width;
   }
   return $props;
