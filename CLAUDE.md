@@ -168,7 +168,7 @@ class CustomBlock extends BlockBase {
   components/                # Radix components
   src/scss/                 # SCSS source
   templates/                # Template overrides
-/saho-timeline-svelte/        # Timeline application
+/timeline-app/                # Timeline application
 /scripts/                    # WebP optimization scripts
 /config/sync/               # Configuration export
 ```
@@ -325,7 +325,7 @@ ddev drush updb -y      # Run updates
 - Follow trunk-based development (short-lived branches)
 - Code reviews required for all PRs
 - Keep commit messages clear with SAHO-XX tags
-- Timeline app has separate build process in `/saho-timeline-svelte/`
+- Timeline app has separate build process in `/timeline-app/`
 
 ## MCP Browser Automation (Playwright)
 

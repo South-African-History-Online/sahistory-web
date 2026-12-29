@@ -110,7 +110,7 @@ convert logo.svg -resize 512x512 -background white -gravity center -extent 640x6
     {
       "name": "Timeline",
       "short_name": "Timeline",
-      "url": "/saho-timeline",
+      "url": "/timeline",
       "icons": [
         {
           "src": "/themes/custom/saho/icon-timeline.png",

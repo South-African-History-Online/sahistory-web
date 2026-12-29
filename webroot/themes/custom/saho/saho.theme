@@ -2496,6 +2496,9 @@ function saho_preprocess_node__event(array &$variables): void {
   $stored_date = '';
   if ($node->hasField('field_event_date') && !$node->get('field_event_date')->isEmpty()) {
     $stored_date = (string) $node->get('field_event_date')->value;
+    if ($node->isPublished()) {
+      $variables['event_timeline_url'] = '/timeline?year=' . (int) substr($stored_date, 0, 4) . '#e-' . $node->id();
+    }
     $date = $node->get('field_event_date')->date;
     // Legacy rows store free-text shapes the datetime item cannot parse;
     // humanise those instead of printing the raw stored string.
