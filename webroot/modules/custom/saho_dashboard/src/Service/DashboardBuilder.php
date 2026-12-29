@@ -166,7 +166,7 @@ class DashboardBuilder {
   /**
    * Constructs a DashboardBuilder.
    */
-  public function __construct(Connection $database, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, TimeInterface $time, ?NodeFetcher $tdih_fetcher = NULL) {
+  public function __construct(Connection $database, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, TimeInterface $time, protected readonly MissingInformation $missingInformation, ?NodeFetcher $tdih_fetcher = NULL) {
     $this->database = $database;
     $this->entityTypeManager = $entity_type_manager;
     $this->dateFormatter = $date_formatter;
@@ -591,6 +591,15 @@ class DashboardBuilder {
       $tiles[] = $this->tile('contribute', 'draft', 'Public contributions', $count,
         '/admin/structure/webform/manage/contribute/results/submissions',
         'Stories and corrections sent in by readers, waiting for an editorial eye.');
+    }
+
+    if ($viewer->hasPermission('access content overview') && $schema->tableExists('node__field_event_date')) {
+      $tiles[] = $this->tile('missing-dates', 'lantern', 'Events without a date', $this->missingInformation->count('date'),
+        '/admin/content/missing?missing=date',
+        'They appear neither on the timeline nor in This Day in History.');
+      $tiles[] = $this->tile('missing-texts', 'draft', 'Events without a text', $this->missingInformation->count('text'),
+        '/admin/content/missing?missing=text',
+        'Only a title so far. The most viewed ones come first.');
     }
 
     if ($viewer->hasPermission('access content overview')) {
