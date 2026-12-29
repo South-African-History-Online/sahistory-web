@@ -158,7 +158,9 @@ final class EventRestorer {
    * The revision message by which undo() finds the events of a run.
    */
   private function message(string $batch_id): string {
-    return "Restored lost parts of the event from the previous site ($batch_id).";
+    return str_starts_with($batch_id, 'wording-')
+      ? "Corrected old wording in the title ($batch_id)."
+      : "Restored lost parts of the event from the previous site ($batch_id).";
   }
 
   /**

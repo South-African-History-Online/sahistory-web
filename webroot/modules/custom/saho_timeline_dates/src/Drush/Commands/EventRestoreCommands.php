@@ -34,7 +34,8 @@ final class EventRestoreCommands extends DrushCommands {
   #[CLI\Argument(name: 'file', description: 'Full path of the restore list (one JSON object per line).')]
   #[CLI\Option(name: 'dry-run', description: 'Report without writing (default). Use --no-dry-run to write.')]
   #[CLI\Option(name: 'limit', description: 'Most events to change this run (0 = all). Run again to continue.')]
-  public function restore(string $file, array $options = ['dry-run' => TRUE, 'limit' => 0]): void {
+  #[CLI\Option(name: 'wording', description: 'The list corrects wording in titles. Only changes the message of the revisions.')]
+  public function restore(string $file, array $options = ['dry-run' => TRUE, 'limit' => 0, 'wording' => FALSE]): void {
     if (!is_readable($file)) {
       throw new \InvalidArgumentException("Cannot read $file.");
     }
@@ -43,7 +44,7 @@ final class EventRestoreCommands extends DrushCommands {
       $row = json_decode($line, TRUE, 512, JSON_THROW_ON_ERROR);
       $rows[$row['nid']] = $row;
     }
-    $batch_id = 'events-' . date('Ymd-His');
+    $batch_id = ($options['wording'] ? 'wording-' : 'events-') . date('Ymd-His');
     $stats = $this->restorer->restore($rows, $batch_id, (bool) $options['dry-run'], (int) $options['limit']);
     $this->io()->section($options['dry-run'] ? 'DRY RUN - nothing written' : "RESTORED (batch $batch_id)");
     $this->io()->table(['Stat', 'Count'], array_map(NULL, array_keys($stats), array_values($stats)));

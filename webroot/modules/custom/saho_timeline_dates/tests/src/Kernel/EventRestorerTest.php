@@ -168,6 +168,19 @@ final class EventRestorerTest extends KernelTestBase {
   }
 
   /**
+   * A list with corrected wording says so in the revision, and can be undone.
+   */
+  public function testWording(): void {
+    $nid = $this->createNode();
+    $row = ['was' => 'The King is bo', 'title' => 'The Queen is born.', 'fields' => []];
+    $this->restorer->restore([$nid => $row], 'wording-1', FALSE);
+    $this->assertSame('The Queen is born.', Node::load($nid)->label());
+    $this->assertSame('Corrected old wording in the title (wording-1).', Node::load($nid)->getRevisionLogMessage());
+    $this->assertSame(['undone' => 1, 'changed_since' => 0], $this->restorer->undo('wording-1', FALSE));
+    $this->assertSame('The King is bo', Node::load($nid)->label());
+  }
+
+  /**
    * Undo takes back one run, but keeps what an editor changed.
    */
   public function testUndo(): void {
