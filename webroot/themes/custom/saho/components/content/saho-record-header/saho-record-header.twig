@@ -19,7 +19,9 @@
 
   <div class="saho-record__titleblock">
     {% if kicker %}<p class="saho-eyebrow saho-record__kicker">{{ kicker }}</p>{% endif %}
-    <h1 class="saho-record__title">{{ title }}</h1>
+    {# Many events have a whole sentence as their title. #}
+    {% set is_sentence = type == 'event' and title|length > 90 %}
+    <h1 class="saho-record__title{{ is_sentence ? ' saho-record__title--sentence' }}">{{ title }}</h1>
   </div>
 
   {# Lead image, mobile only: on narrow screens the person/place should lead,
