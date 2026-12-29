@@ -131,7 +131,7 @@ final class EventRestorerTest extends KernelTestBase {
     $node = Node::load($cut);
     $this->assertSame('The King is born.', $node->label());
     $this->assertSame($row['fields']['body'][0]['value'], $node->get('body')->value);
-    $this->assertSame('full_html', $node->get('body')->format);
+    $this->assertSame('full_html', $node->get('body')->getValue()[0]['format']);
     $this->assertSame(1000, (int) $node->getChangedTime());
     $this->assertSame(1, (int) $node->getRevisionUserId());
     $this->assertSame(7, (int) $node->getOwnerId());

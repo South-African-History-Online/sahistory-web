@@ -120,10 +120,14 @@ final class EventRestorer {
           ->range(0, 1)
           ->execute();
         $before = $before_id ? $storage->loadRevision(key($before_id)) : NULL;
+        if (!$before instanceof NodeInterface || !$restored instanceof NodeInterface) {
+          $stats['changed_since']++;
+          continue;
+        }
         $values = [];
         // An edit without a new revision overwrites the restored one, but moves
         // the changed time, which restore() keeps.
-        if ($before instanceof NodeInterface && $restored->getChangedTime() === $before->getChangedTime()) {
+        if ($restored->getChangedTime() === $before->getChangedTime()) {
           foreach (['title', 'body', ...array_keys($node->getFieldDefinitions())] as $field) {
             if (($field === 'title' || $field === 'body' || str_starts_with($field, 'field_'))
               && !$restored->get($field)->equals($before->get($field))) {
