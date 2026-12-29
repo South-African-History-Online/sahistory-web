@@ -44,6 +44,27 @@
     {{ include('saho:saho-record-toolbar', record_toolbar, with_context = false) }}
   {% endif %}
 
+  {# Directly under the record when it has no text, otherwise after its sources. #}
+  {% set around_list %}
+    {% if event_around %}
+      <section class="saho-event-around" aria-labelledby="event-around-heading">
+        <h2 class="saho-event-sameday__title" id="event-around-heading">{{ 'Around this time'|t }}</h2>
+        <ol class="saho-event-around__list">
+          {% for item in event_around %}
+            <li class="saho-event-around__item">
+              {% if item.image %}
+                <img class="saho-event-around__image" src="{{ item.image }}" alt="" width="320" height="240" loading="lazy" decoding="async"{% if item.image_position %} style="object-position: {{ item.image_position }}"{% endif %}>
+              {% endif %}
+              <span class="saho-event-around__date">{{ item.date }}</span>
+              <span class="saho-event-around__distance">{{ item.distance }}</span>
+              <a class="saho-event-around__link" href="{{ item.url }}">{{ item.title }}</a>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+  {% endset %}
+
   <div class="saho-article-grid">
 
     {# LEFT: Main content column #}
@@ -70,6 +91,10 @@
           {% endif %}
         </div>
       </div>
+
+      {% if not event_has_body %}
+        {{ around_list }}
+      {% endif %}
 
       {% if content.field_highlight %}
         <div id="highlights" class="saho-highlight">
@@ -119,6 +144,9 @@
          reader contributions - after the record, never inside it. #}
       {# Open Record reading list: derived related records (siblings, shared
          topics, popular) - the record's onward-reading engine. #}
+      {% if event_has_body %}
+        {{ around_list }}
+      {% endif %}
       {# Other events sharing this day and month - the onward read that fits a
          this-day-in-history entry. #}
       {% if event_same_day %}
