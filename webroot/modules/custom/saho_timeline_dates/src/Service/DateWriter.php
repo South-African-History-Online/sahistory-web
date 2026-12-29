@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\saho_timeline_dates\Service;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Cache\CacheTagsChecksumInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
@@ -41,6 +42,7 @@ final class DateWriter {
     protected readonly Connection $database,
     protected readonly TimeInterface $time,
     protected readonly LoggerChannelFactoryInterface $loggerFactory,
+    protected readonly CacheTagsChecksumInterface $cacheTags,
   ) {}
 
   /**
@@ -117,6 +119,8 @@ final class DateWriter {
         if ($row->date_end && $node->hasField('field_timeline_date_end')) {
           $node->set('field_timeline_date_end', $row->date_end);
         }
+        // See DateRestorer::write().
+        $this->cacheTags->reset();
         $node->save();
         $this->markRow((int) $row->id, 'applied', $batch_id, FALSE);
         $logger->info('Applied @precision date @date to node @nid (@method, @confidence)', [
@@ -170,6 +174,8 @@ final class DateWriter {
         if ($node->hasField('field_timeline_date_end')) {
           $node->set('field_timeline_date_end', NULL);
         }
+        // See DateRestorer::write().
+        $this->cacheTags->reset();
         $node->save();
         $this->markRow((int) $row->id, 'rolled_back', $batch_id, FALSE);
       }
