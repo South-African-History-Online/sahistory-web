@@ -191,6 +191,37 @@ final class EventRestorerTest extends KernelTestBase {
   }
 
   /**
+   * Files are found by their place on disk, with or without a record.
+   */
+  public function testFiles(): void {
+    foreach (['known', 'unknown'] as $name) {
+      file_put_contents("public://$name.jpg", $name);
+    }
+    $known = File::create(['uri' => 'public://known.jpg', 'uid' => 7, 'status' => 1]);
+    $known->save();
+    $rows = [];
+    foreach (['public://known.jpg', 'public://unknown.jpg', 'public://gone.jpg', 'https://example.com/a.jpg'] as $uri) {
+      $rows[$this->createNode('The King')] = [
+        'was' => 'The King',
+        'title' => 'The King',
+        'fields' => ['field_event_image' => [['uri' => $uri, 'alt' => 'King']]],
+      ];
+    }
+    $expected = ['restored' => 2, 'nothing_to_do' => 2, 'file_missing' => 2, 'field_event_image' => 2];
+    $this->assertEquals($expected, array_intersect_key($this->restorer->restore($rows, 'a'), $expected));
+    $this->assertCount(1, File::loadMultiple());
+    $this->assertEquals($expected, array_intersect_key($this->restorer->restore($rows, 'a', FALSE), $expected));
+    $nodes = array_values(Node::loadMultiple(array_keys($rows)));
+    $this->assertEquals($known->id(), $nodes[0]->get('field_event_image')->target_id);
+    $made = File::load($nodes[1]->get('field_event_image')->target_id);
+    $image = $nodes[1]->get('field_event_image')->getValue()[0];
+    $this->assertSame(['public://unknown.jpg', TRUE], [$made->getFileUri(), $made->isPermanent()]);
+    $this->assertSame('King', $image['alt']);
+    $this->assertTrue($nodes[2]->get('field_event_image')->isEmpty());
+    $this->assertTrue($nodes[3]->get('field_event_image')->isEmpty());
+  }
+
+  /**
    * A list with corrected wording says so in the revision, and can be undone.
    */
   public function testWording(): void {

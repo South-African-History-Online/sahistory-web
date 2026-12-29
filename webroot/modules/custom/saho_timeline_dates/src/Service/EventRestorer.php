@@ -31,7 +31,8 @@ final class EventRestorer {
    *
    * @param array<int, array{was: string, title: string, fields: array<string, array>, caption_image?: int, type?: string}> $rows
    *   The title now, the full title and the field values keyed by node ID. The
-   *   type is the content type, 'event' when left out.
+   *   type is the content type, 'event' when left out. A file or picture is
+   *   given by its uri when its ID is not known.
    * @param string $batch_id
    *   Name of this run, for undo().
    * @param bool $dry_run
@@ -61,6 +62,16 @@ final class EventRestorer {
           static fn (string $field): bool => $node->hasField($field) && $node->get($field)->isEmpty(),
           ARRAY_FILTER_USE_KEY,
         );
+        foreach ($values as $field => $items) {
+          if (isset($items[0]['uri'])) {
+            $values[$field] = $this->files($items, $dry_run);
+            $missing = count($items) - count($values[$field]);
+            if ($missing > 0) {
+              $stats['file_missing'] = ($stats['file_missing'] ?? 0) + $missing;
+            }
+          }
+        }
+        $values = array_filter($values);
         // A caption belongs to its picture, which an editor may have replaced.
         if (isset($values['field_node_image_caption'])) {
           $image = $values['field_event_image'][0]['target_id'] ?? $node->get('field_event_image')->target_id;
@@ -165,6 +176,34 @@ final class EventRestorer {
       'pages' => "Restored lost parts of the page from the previous site ($batch_id).",
       default => "Restored lost parts of the event from the previous site ($batch_id).",
     };
+  }
+
+  /**
+   * Finds the files of a field by their place on disk.
+   *
+   * The move lost the records of some files that are still on the server, so a
+   * missing record is made again.
+   *
+   * @return array[]
+   *   The field values, without files that are not on the server.
+   */
+  private function files(array $items, bool $dry_run): array {
+    $storage = $this->entityTypeManager->getStorage('file');
+    $values = [];
+    foreach ($items as $item) {
+      $uri = $item['uri'];
+      if (!str_starts_with($uri, 'public://') || !is_file($uri)) {
+        continue;
+      }
+      $file = current($storage->loadByProperties(['uri' => $uri]));
+      if (!$file && !$dry_run) {
+        $file = $storage->create(['uri' => $uri, 'uid' => 1, 'status' => 1]);
+        $file->save();
+      }
+      unset($item['uri']);
+      $values[] = ['target_id' => $file ? $file->id() : 0] + $item;
+    }
+    return $values;
   }
 
   /**
