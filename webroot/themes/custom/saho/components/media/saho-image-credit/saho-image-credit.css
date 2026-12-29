@@ -76,6 +76,32 @@
 .saho-main-content > .saho-figure--square.saho-figure--native {
   max-width: min(460px, 75%, var(--saho-figure-native));
 }
+/* Biographies: a portrait photo that happens to be wide gets the same cap as
+   a square one. */
+.node-type--biography .saho-main-content > .saho-figure--landscape {
+  max-width: min(460px, var(--saho-figure-native, 460px));
+  margin-bottom: 20px;
+}
+/* Without a rail the portrait takes that side, next to the text. */
+@media (min-width: 768px) {
+  .node-type--biography .saho-main-content:only-child:has(> .saho-figure) {
+    --portrait-width: min(20rem, 30vw);
+    padding-top: 1.5rem;
+  }
+  .node-type--biography .saho-main-content:only-child > .saho-figure {
+    float: right;
+    width: var(--portrait-width);
+    margin: 0 0 20px 2rem;
+  }
+  .node-type--biography .saho-main-content:only-child > .saho-figure ~ * {
+    clear: both;
+  }
+  .node-type--biography .saho-main-content:only-child > .saho-figure ~ .saho-record-summary,
+  .node-type--biography .saho-main-content:only-child > .saho-figure ~ .saho-article-body {
+    clear: none;
+    max-width: min(var(--measure, 68ch), 100% - var(--portrait-width) - 2rem);
+  }
+}
 .saho-figure__caption {
   margin-top: 8px;
 }
