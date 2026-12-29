@@ -10,7 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\node\NodeInterface;
 
 /**
- * Puts back event titles and fields that the move from Drupal 7 lost (#765).
+ * Puts back titles and fields that the move from Drupal 7 lost (#765).
  *
  * Only empty fields are filled, and only titles that are still cut off are
  * changed. Every write is a new revision that names the run, which undo()
@@ -29,8 +29,9 @@ final class EventRestorer {
   /**
    * Restores titles and fields.
    *
-   * @param array<int, array{was: string, title: string, fields: array<string, array>, caption_image?: int}> $rows
-   *   The title now, the full title and the field values keyed by node ID.
+   * @param array<int, array{was: string, title: string, fields: array<string, array>, caption_image?: int, type?: string}> $rows
+   *   The title now, the full title and the field values keyed by node ID. The
+   *   type is the content type, 'event' when left out.
    * @param string $batch_id
    *   Name of this run, for undo().
    * @param bool $dry_run
@@ -42,7 +43,7 @@ final class EventRestorer {
    *   Number of events per outcome, and of values per field.
    */
   public function restore(array $rows, string $batch_id, bool $dry_run = TRUE, int $limit = 0): array {
-    $stats = ['restored' => 0, 'nothing_to_do' => 0, 'title_changed_since' => 0, 'not_an_event' => 0, 'title' => 0];
+    $stats = ['restored' => 0, 'nothing_to_do' => 0, 'title_changed_since' => 0, 'other_type' => 0, 'title' => 0];
     foreach (array_chunk($rows, self::CHUNK, TRUE) as $chunk) {
       $nodes = $this->loadChunk(array_keys($chunk));
       foreach ($chunk as $nid => $row) {
@@ -50,8 +51,8 @@ final class EventRestorer {
           break 2;
         }
         $node = $nodes[$nid] ?? NULL;
-        if (!$node instanceof NodeInterface || $node->bundle() !== 'event') {
-          $stats['not_an_event']++;
+        if (!$node instanceof NodeInterface || $node->bundle() !== ($row['type'] ?? 'event')) {
+          $stats['other_type']++;
           continue;
         }
         $title = $this->normalize((string) $node->label());
@@ -158,9 +159,12 @@ final class EventRestorer {
    * The revision message by which undo() finds the events of a run.
    */
   private function message(string $batch_id): string {
-    return str_starts_with($batch_id, 'wording-')
-      ? "Corrected old wording in the title ($batch_id)."
-      : "Restored lost parts of the event from the previous site ($batch_id).";
+    // Runs from before the prefixes must keep their exact message.
+    return match (strstr($batch_id, '-', TRUE)) {
+      'wording' => "Corrected old wording in the title ($batch_id).",
+      'pages' => "Restored lost parts of the page from the previous site ($batch_id).",
+      default => "Restored lost parts of the event from the previous site ($batch_id).",
+    };
   }
 
   /**

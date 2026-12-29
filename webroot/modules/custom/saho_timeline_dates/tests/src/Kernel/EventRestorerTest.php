@@ -119,7 +119,7 @@ final class EventRestorerTest extends KernelTestBase {
       'restored' => 1,
       'nothing_to_do' => 2,
       'title_changed_since' => 1,
-      'not_an_event' => 1,
+      'other_type' => 1,
       'title' => 1,
       'body' => 1,
     ];
@@ -165,6 +165,29 @@ final class EventRestorerTest extends KernelTestBase {
     $this->restorer->restore($rows, 'a', FALSE);
     $this->assertSame('The King', Node::load($nids['old'])->get('field_node_image_caption')->value);
     $this->assertTrue(Node::load($nids['new'])->get('field_node_image_caption')->isEmpty());
+  }
+
+  /**
+   * Other content types are restored when the list names the type.
+   */
+  public function testOtherType(): void {
+    $empty = $this->createNode('Apartheid', '', 'article');
+    $written = $this->createNode('Apartheid', 'New text', 'article');
+    $event = $this->createNode('Apartheid');
+    $row = [
+      'type' => 'article',
+      'was' => 'Apartheid',
+      'title' => 'Apartheid',
+      'fields' => ['body' => [['value' => '<p>Old text.</p>', 'format' => 'full_html']]],
+    ];
+    $stats = $this->restorer->restore([$empty => $row, $written => $row, $event => $row], 'pages-1', FALSE);
+    $this->assertSame([1, 1, 1], [$stats['restored'], $stats['nothing_to_do'], $stats['other_type']]);
+    $this->assertSame('<p>Old text.</p>', Node::load($empty)->get('body')->value);
+    $this->assertSame('New text', Node::load($written)->get('body')->value);
+    $this->assertSame(1000, (int) Node::load($empty)->getChangedTime());
+    $this->assertSame('Restored lost parts of the page from the previous site (pages-1).', Node::load($empty)->getRevisionLogMessage());
+    $this->restorer->undo('pages-1', FALSE);
+    $this->assertTrue(Node::load($empty)->get('body')->isEmpty());
   }
 
   /**
