@@ -1,5 +1,7 @@
 # SAHO Project Assessment: Security, Frontend & Refactoring Plan
 
+> The findings about `saho-timeline-svelte/` are about the first timeline app, which was removed in July 2026.
+
 **Date:** February 2026
 **Scope:** Security audit, frontend improvements, DRY refactoring plan
 **Drupal Version:** 11.1.7 | **PHP:** 8.3.10 | **Theme:** Radix + Bootstrap 5

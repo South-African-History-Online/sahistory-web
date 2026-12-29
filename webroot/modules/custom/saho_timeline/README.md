@@ -77,41 +77,6 @@ $render = $plugin_block->build();
 {{ {'#theme': 'saho_timeline', '#events': events, '#timeline_type': 'horizontal'}|render }}
 ```
 
-### Content Migration
-
-#### Automatic Migration
-1. Navigate to `/admin/config/saho/timeline/migration`
-2. Click "Identify Timeline Articles"
-3. Review the articles marked for migration
-4. Click "Migrate Selected Articles"
-
-#### Manual Migration via Drush
-```bash
-# Identify timeline articles
-ddev drush saho-timeline:identify
-
-# Migrate specific articles
-ddev drush saho-timeline:migrate 123,456,789
-
-# Migrate all identified articles
-ddev drush saho-timeline:migrate-all
-```
-
-#### Programmatic Migration
-```php
-$migration_service = \Drupal::service('saho_timeline.migration_service');
-
-// Identify timeline articles
-$articles = $migration_service->identifyTimelineArticles();
-
-// Migrate a single article
-$article = Node::load(123);
-$event = $migration_service->migrateArticleToEvent($article);
-
-// Batch migrate
-$results = $migration_service->batchMigrateArticles([123, 456, 789]);
-```
-
 ## API
 
 ### Services
@@ -124,19 +89,6 @@ $event_service = \Drupal::service('saho_timeline.event_service');
 
 // Get events grouped by period
 $grouped = $event_service->getEventsGroupedByPeriod('decade');
-```
-
-#### TimelineMigrationService
-Handles content migration from articles to events.
-
-```php
-$migration_service = \Drupal::service('saho_timeline.migration_service');
-
-// Identify articles for migration
-$articles = $migration_service->identifyTimelineArticles();
-
-// Migrate articles
-$results = $migration_service->batchMigrateArticles($article_ids);
 ```
 
 ### REST API Endpoints
