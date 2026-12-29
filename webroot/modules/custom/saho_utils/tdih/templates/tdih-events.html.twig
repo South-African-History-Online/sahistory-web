@@ -6,6 +6,7 @@
  * Available variables:
  * - all_events: An array of filtered event node data (already filtered by date).
  * - target_date: The target date (MM-DD format).
+ * - highlights: The events shown in full: all of them on a quiet day.
  * - attributes: An array of HTML attributes for the container.
  */
 #}
@@ -13,7 +14,7 @@
 <div{{ attributes.addClass('tdih-events-wrapper') }}>
   {% if tdih_nodes %}
     <div class="tdih-events-list">
-      {% for item in tdih_nodes|slice(0, 10) %}
+      {% for item in highlights %}
         <div class="tdih-event-item">
           {% if item.image %}
             <div class="tdih-event-image">
@@ -39,6 +40,9 @@
         </div>
       {% endfor %}
     </div>
+    {% if tdih_nodes|length > highlights|length %}
+      {% include '@tdih/tdih-day-list.html.twig' with {events: tdih_nodes} only %}
+    {% endif %}
   {% else %}
     <div class="tdih-no-events">
       <p>{{ 'No events found for this date.'|t }}</p>

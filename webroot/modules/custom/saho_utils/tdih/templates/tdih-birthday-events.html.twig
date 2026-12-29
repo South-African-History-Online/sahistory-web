@@ -6,6 +6,7 @@
  * Available variables:
  * - exact_match_events: Array of events that happened on the exact birth date.
  * - same_day_events: Array of events that happened on the same month/day in other years.
+ * - highlights: The same-day events shown in full: all of them on a quiet day.
  * - birth_date: The full birth date (YYYY-MM-DD format).
  * - month_day_pattern: The month-day pattern (MM-DD format).
  * - selected_year: The selected birth year (NULL for a shared day-of-year link).
@@ -74,7 +75,7 @@
         {% endif %}
         
         <div class="tdih-events-list">
-          {% for item in same_day_events %}
+          {% for item in highlights %}
             <div class="tdih-event-item same-day">
               {% if item.image %}
                 <div class="tdih-event-image">
@@ -106,6 +107,9 @@
             </div>
           {% endfor %}
         </div>
+        {% if same_day_events|length > highlights|length %}
+          {% include '@tdih/tdih-day-list.html.twig' with {events: same_day_events} only %}
+        {% endif %}
       </div>
     {% endif %}
     

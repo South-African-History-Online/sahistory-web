@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * Every event of a day in one compact list, folded until the reader opens it.
+ *
+ * Available variables:
+ * - events: Event items, oldest first.
+ */
+#}
+<details class="tdih-day-all">
+  <summary class="tdih-day-all__summary">{{ 'Show all @count events'|t({'@count': events|length}) }}</summary>
+  <ol class="tdih-day-all__list">
+    {% for item in events %}
+      <li class="tdih-day-all__row">
+        <span class="tdih-day-all__year">{{ item.event_date|date('Y') }}</span>
+        <a class="tdih-day-all__title" href="{{ item.url }}">{{ item.title|striptags }}</a>
+      </li>
+    {% endfor %}
+  </ol>
+</details>

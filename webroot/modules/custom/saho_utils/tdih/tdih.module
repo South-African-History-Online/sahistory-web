@@ -5,6 +5,8 @@
  * Main .module file for TDIH submodule.
  */
 
+use Drupal\tdih\Plugin\Block\TdihInteractiveBlock;
+
 /**
  * Implements hook_theme().
  */
@@ -64,6 +66,20 @@ function tdih_theme($existing, $type, $theme, $path) {
       'template' => 'tdih-birthday-events',
     ],
   ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for tdih-events.html.twig.
+ */
+function tdih_preprocess_tdih_events(array &$variables): void {
+  $variables['highlights'] = TdihInteractiveBlock::highlights($variables['tdih_nodes'] ?? []);
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for tdih-birthday-events.html.twig.
+ */
+function tdih_preprocess_tdih_birthday_events(array &$variables): void {
+  $variables['highlights'] = TdihInteractiveBlock::highlights($variables['same_day_events']);
 }
 
 /**

@@ -717,3 +717,107 @@
 .tdih-interactive-block .tdih-lead .tdih-lead-people {
   flex: 0 0 auto;
 }
+
+/* Results of a day: a ruled ledger. The theme makes every event a sunk card,
+   which leaves half the width of a phone for the text. */
+.tdih-interactive-block .tdih-events-list {
+  gap: 0;
+}
+
+.tdih-interactive-block .tdih-events-list .tdih-event-item:not(.exact-match, .tdih-exact-match) {
+  padding: 16px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--bw-hair, 1px) solid var(--border-default, #bdb9a6);
+}
+
+.tdih-interactive-block .tdih-events-list .tdih-event-item .tdih-event-title {
+  margin-bottom: 4px;
+}
+
+/* Every event of a busy day, one line each. */
+.tdih-day-all__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-block: 12px;
+  border-bottom: var(--bw-hair, 1px) solid var(--border-default, #bdb9a6);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent, #990000);
+  cursor: pointer;
+}
+
+.tdih-day-all__summary::-webkit-details-marker {
+  display: none;
+}
+
+.tdih-day-all__summary::after {
+  content: "+" / "";
+  font-size: 20px;
+  line-height: 1;
+}
+
+.tdih-day-all[open] > .tdih-day-all__summary::after {
+  content: "\2212" / "";
+}
+
+.tdih-day-all__summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tdih-day-all__summary:focus-visible {
+  outline: 2px solid var(--accent, #990000);
+  outline-offset: 2px;
+}
+
+.tdih-day-all .tdih-day-all__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tdih-day-all__row {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: var(--bw-hair, 1px) solid var(--border-default, #bdb9a6);
+}
+
+.tdih-day-all__year {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  color: var(--text-secondary, #41433a);
+}
+
+.tdih-events-list ~ .tdih-day-all .tdih-day-all__row a.tdih-day-all__title:not(.btn):not(.nav-link) {
+  color: var(--text-primary, #1b1c17);
+  font-family: var(--font-serif, georgia, serif);
+  font-size: 16px;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tdih-events-list ~ .tdih-day-all .tdih-day-all__row a.tdih-day-all__title:not(.btn):not(.nav-link):hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 575.98px) {
+  .tdih-interactive-block:has(.tdih-events-container) {
+    padding: 12px;
+  }
+
+  .tdih-interactive-block:has(.tdih-events-container) .tdih-block-body {
+    padding-inline: 0;
+  }
+
+  .tdih-interactive-block .tdih-birthday-picker {
+    padding: 12px;
+  }
+}
