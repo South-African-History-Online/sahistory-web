@@ -28,7 +28,7 @@ final class EventRestoreCommands extends DrushCommands {
   }
 
   /**
-   * Restore cut-off event titles and the event fields lost in the move (#765).
+   * Restore cut-off titles and the texts and fields lost in the move (#765).
    */
   #[CLI\Command(name: 'saho-events:restore')]
   #[CLI\Argument(name: 'file', description: 'Full path of the restore list (one JSON object per line).')]
@@ -44,7 +44,8 @@ final class EventRestoreCommands extends DrushCommands {
       $row = json_decode($line, TRUE, 512, JSON_THROW_ON_ERROR);
       $rows[$row['nid']] = $row;
     }
-    $batch_id = ($options['wording'] ? 'wording-' : 'events-') . date('Ymd-His');
+    $kind = array_column($rows, 'type') === [] ? 'events' : 'pages';
+    $batch_id = ($options['wording'] ? 'wording' : $kind) . '-' . date('Ymd-His');
     $stats = $this->restorer->restore($rows, $batch_id, (bool) $options['dry-run'], (int) $options['limit']);
     $this->io()->section($options['dry-run'] ? 'DRY RUN - nothing written' : "RESTORED (batch $batch_id)");
     $this->io()->table(['Stat', 'Count'], array_map(NULL, array_keys($stats), array_values($stats)));

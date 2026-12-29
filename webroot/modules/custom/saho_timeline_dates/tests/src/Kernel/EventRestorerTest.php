@@ -119,7 +119,7 @@ final class EventRestorerTest extends KernelTestBase {
       'restored' => 1,
       'nothing_to_do' => 2,
       'title_changed_since' => 1,
-      'not_an_event' => 1,
+      'other_type' => 1,
       'title' => 1,
       'body' => 1,
     ];
@@ -165,6 +165,60 @@ final class EventRestorerTest extends KernelTestBase {
     $this->restorer->restore($rows, 'a', FALSE);
     $this->assertSame('The King', Node::load($nids['old'])->get('field_node_image_caption')->value);
     $this->assertTrue(Node::load($nids['new'])->get('field_node_image_caption')->isEmpty());
+  }
+
+  /**
+   * Other content types are restored when the list names the type.
+   */
+  public function testOtherType(): void {
+    $empty = $this->createNode('Apartheid', '', 'article');
+    $written = $this->createNode('Apartheid', 'New text', 'article');
+    $event = $this->createNode('Apartheid');
+    $row = [
+      'type' => 'article',
+      'was' => 'Apartheid',
+      'title' => 'Apartheid',
+      'fields' => ['body' => [['value' => '<p>Old text.</p>', 'format' => 'full_html']]],
+    ];
+    $stats = $this->restorer->restore([$empty => $row, $written => $row, $event => $row], 'pages-1', FALSE);
+    $this->assertSame([1, 1, 1], [$stats['restored'], $stats['nothing_to_do'], $stats['other_type']]);
+    $this->assertSame('<p>Old text.</p>', Node::load($empty)->get('body')->value);
+    $this->assertSame('New text', Node::load($written)->get('body')->value);
+    $this->assertSame(1000, (int) Node::load($empty)->getChangedTime());
+    $this->assertSame('Restored lost parts of the page from the previous site (pages-1).', Node::load($empty)->getRevisionLogMessage());
+    $this->restorer->undo('pages-1', FALSE);
+    $this->assertTrue(Node::load($empty)->get('body')->isEmpty());
+  }
+
+  /**
+   * Files are found by their place on disk, with or without a record.
+   */
+  public function testFiles(): void {
+    foreach (['known', 'unknown'] as $name) {
+      file_put_contents("public://$name.jpg", $name);
+    }
+    $known = File::create(['uri' => 'public://known.jpg', 'uid' => 7, 'status' => 1]);
+    $known->save();
+    $rows = [];
+    foreach (['public://known.jpg', 'public://unknown.jpg', 'public://gone.jpg', 'https://example.com/a.jpg'] as $uri) {
+      $rows[$this->createNode('The King')] = [
+        'was' => 'The King',
+        'title' => 'The King',
+        'fields' => ['field_event_image' => [['uri' => $uri, 'alt' => 'King']]],
+      ];
+    }
+    $expected = ['restored' => 2, 'nothing_to_do' => 2, 'file_missing' => 2, 'field_event_image' => 2];
+    $this->assertEquals($expected, array_intersect_key($this->restorer->restore($rows, 'a'), $expected));
+    $this->assertCount(1, File::loadMultiple());
+    $this->assertEquals($expected, array_intersect_key($this->restorer->restore($rows, 'a', FALSE), $expected));
+    $nodes = array_values(Node::loadMultiple(array_keys($rows)));
+    $this->assertEquals($known->id(), $nodes[0]->get('field_event_image')->target_id);
+    $made = File::load($nodes[1]->get('field_event_image')->target_id);
+    $image = $nodes[1]->get('field_event_image')->getValue()[0];
+    $this->assertSame(['public://unknown.jpg', TRUE], [$made->getFileUri(), $made->isPermanent()]);
+    $this->assertSame('King', $image['alt']);
+    $this->assertTrue($nodes[2]->get('field_event_image')->isEmpty());
+    $this->assertTrue($nodes[3]->get('field_event_image')->isEmpty());
   }
 
   /**
