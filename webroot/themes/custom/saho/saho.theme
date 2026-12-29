@@ -2525,6 +2525,7 @@ function saho_preprocess_node__event(array &$variables): void {
   _saho_record_common_props($variables, $node, ['field_event_image', 'field_tdih_image'], [
     'duotone' => FALSE,
     'native_width' => TRUE,
+    'link_original' => TRUE,
   ]);
 
   // The rail earns its column only when it holds more than the date the
@@ -2538,15 +2539,13 @@ function saho_preprocess_node__event(array &$variables): void {
     || !empty($variables['record_further'])
     || $meta_beyond_date !== [];
 
-  // A small or upright image sits beside the text in the compact layout; a
-  // wide landscape one - or any image on a record with no text to sit beside -
-  // leads above it.
+  // The image sits beside the text in the compact layout and links to the
+  // original; on a record with no text to sit beside it leads.
   $image = $variables['record_image'];
   $has_body = $node->hasField('body') && trim(strip_tags((string) $node->get('body')->value, '<img><iframe><drupal-media>')) !== '';
   $variables['event_image_placement'] = 'none';
   if ($image !== []) {
-    $small = ($image['max_width'] ?? 0) > 0 && $image['max_width'] < 560;
-    $variables['event_image_placement'] = ($has_body && ($small || ($image['orientation'] ?? '') !== 'landscape')) ? 'aside' : 'lead';
+    $variables['event_image_placement'] = $has_body ? 'aside' : 'lead';
   }
 
   // Legacy bodies are plain text with bare newlines and full_html runs no
