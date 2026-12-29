@@ -104,14 +104,14 @@ final class MissingInformationForm extends FormBase {
       ['data' => $this->t('Updated'), 'field' => 'n.changed', 'class' => [RESPONSIVE_PRIORITY_LOW]],
       ['data' => $this->t('Operations')],
     ];
-    $rows = $this->missingInformation->query(self::FILTERS[$missing], $title)
-      ->extend(TableSortExtender::class)
-      ->orderByHeader($header)
+    /** @var \Drupal\Core\Database\Query\TableSortExtender $sorted */
+    $sorted = $this->missingInformation->query(self::FILTERS[$missing], $title)
+      ->extend(TableSortExtender::class);
+    /** @var \Drupal\Core\Database\Query\PagerSelectExtender $paged */
+    $paged = $sorted->orderByHeader($header)
       ->orderBy('n.nid')
-      ->extend(PagerSelectExtender::class)
-      ->limit(50)
-      ->execute()
-      ->fetchAllAssoc('nid');
+      ->extend(PagerSelectExtender::class);
+    $rows = $paged->limit(50)->execute()->fetchAllAssoc('nid');
     $nodes = $this->entityTypeManager->getStorage('node')->loadMultiple(array_keys($rows));
     $labels = [
       'no_date' => $this->t('date'),
