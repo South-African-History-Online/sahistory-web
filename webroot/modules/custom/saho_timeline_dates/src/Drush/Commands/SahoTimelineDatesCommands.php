@@ -7,6 +7,7 @@ namespace Drupal\saho_timeline_dates\Drush\Commands;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\saho_timeline_dates\Service\DateExtractor;
+use Drupal\saho_timeline_dates\Service\DateRestorer;
 use Drupal\saho_timeline_dates\Service\DateWriter;
 use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
@@ -26,6 +27,7 @@ final class SahoTimelineDatesCommands extends DrushCommands {
     protected readonly DateWriter $writer,
     protected readonly EntityTypeManagerInterface $entityTypeManager,
     protected readonly Connection $database,
+    protected readonly DateRestorer $restorer,
   ) {
     parent::__construct();
   }
@@ -39,6 +41,7 @@ final class SahoTimelineDatesCommands extends DrushCommands {
       $container->get('saho_timeline_dates.writer'),
       $container->get('entity_type.manager'),
       $container->get('database'),
+      $container->get('saho_timeline_dates.restorer'),
     );
   }
 
@@ -165,6 +168,40 @@ final class SahoTimelineDatesCommands extends DrushCommands {
     );
     $remaining = count($this->datelessNids(0));
     $this->io()->text("Dateless events not yet in the log: $remaining");
+  }
+
+  /**
+   * Fill the event dates that were lost in the move from Drupal 7 (#765).
+   */
+  #[CLI\Command(name: 'saho-timeline-dates:restore')]
+  #[CLI\Option(name: 'dry-run', description: 'Report without writing (default). Use --no-dry-run to write.')]
+  #[CLI\Option(name: 'limit', description: 'Most dates to fill this run (0 = all). Run again to continue.')]
+  public function restore(array $options = ['dry-run' => TRUE, 'limit' => 0]): void {
+    $dates = [];
+    foreach (file(dirname(__DIR__, 3) . '/data/event-dates.tsv', FILE_IGNORE_NEW_LINES) as $line) {
+      if (!str_starts_with($line, '#')) {
+        [$nid, $date] = explode("\t", $line);
+        $dates[(int) $nid] = $date;
+      }
+    }
+    $batch_id = 'restore-' . date('Ymd-His');
+    $stats = $this->restorer->restore($dates, $batch_id, (bool) $options['dry-run'], (int) $options['limit']);
+    $this->io()->section($options['dry-run'] ? 'DRY RUN - nothing written' : "RESTORED (batch $batch_id)");
+    $this->io()->table(['Stat', 'Count'], array_map(NULL, array_keys($stats), array_values($stats)));
+    if (!$options['dry-run'] && $stats['restored'] > 0) {
+      $this->io()->text("Undo with: drush saho-timeline-dates:restore-undo $batch_id --no-dry-run");
+    }
+  }
+
+  /**
+   * Undo one restore run. Dates that an editor changed since are kept.
+   */
+  #[CLI\Command(name: 'saho-timeline-dates:restore-undo')]
+  #[CLI\Argument(name: 'batch_id', description: 'The batch printed by :restore.')]
+  #[CLI\Option(name: 'dry-run', description: 'Report without writing (default). Use --no-dry-run to write.')]
+  public function restoreUndo(string $batch_id, array $options = ['dry-run' => TRUE]): void {
+    $stats = $this->restorer->undo($batch_id, (bool) $options['dry-run']);
+    $this->io()->table(['Stat', 'Count'], array_map(NULL, array_keys($stats), array_values($stats)));
   }
 
   /**
