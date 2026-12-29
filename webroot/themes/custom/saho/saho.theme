@@ -2552,8 +2552,10 @@ function saho_preprocess_node__event(array &$variables): void {
     $variables['content']['body'][0]['#text'] = _saho_event_body_paragraphs((string) $variables['content']['body'][0]['#text']);
   }
 
+  $variables['event_has_body'] = $has_body;
+  $variables['event_around'] = _saho_event_around_props($stored_date);
   $variables['event_same_day'] = _saho_event_same_day_props($node, $stored_date);
-  foreach ($variables['event_same_day']['items'] ?? [] as $item) {
+  foreach (array_merge($variables['event_around'], $variables['event_same_day']['items'] ?? []) as $item) {
     $variables['#cache']['tags'][] = 'node:' . $item['nid'];
   }
   // With same-day events to read on to, the reading list keeps only records
@@ -2640,6 +2642,77 @@ function _saho_event_same_day_props(NodeInterface $node, string $stored_date, in
     'label' => date('j F', mktime(12, 0, 0, (int) $m[2], (int) $m[3], 2000)),
     'items' => array_map(static fn(array $item): array => array_diff_key($item, ['distance' => TRUE]), $items),
   ];
+}
+
+/**
+ * Builds the "Around this time" cards for an event record.
+ *
+ * The four events closest in time that have a picture. When there are fewer,
+ * the closest events without one are added.
+ *
+ * @param string $stored_date
+ *   The stored field_event_date value (YYYY-MM-DD...), or ''.
+ *
+ * @return array
+ *   Items with nid, date, distance, title, url, image and image_position,
+ *   oldest first.
+ */
+function _saho_event_around_props(string $stored_date): array {
+  if (!\Drupal::hasService('tdih.node_fetcher')) {
+    return [];
+  }
+  $limit = 4;
+  $date = substr($stored_date, 0, 10);
+  $fetcher = \Drupal::service('tdih.node_fetcher');
+  $style = ImageStyle::load('timeline_thumb');
+  $collect = static function (array $nodes, bool $pictured) use ($date, $style): array {
+    $items = [];
+    foreach ($nodes as $other) {
+      $file = $other->get('field_event_image')->entity;
+      $uri = $style && $file && file_exists($file->getFileUri()) ? $file->getFileUri() : '';
+      if ($pictured && $uri === '') {
+        continue;
+      }
+      $other_date = new \DateTimeImmutable(substr($other->get('field_event_date')->value, 0, 10));
+      $items[(int) $other->id()] = [
+        'nid' => (int) $other->id(),
+        'sort' => $other_date->format('Y-m-d'),
+        'date' => $other_date->format('j M Y'),
+        'days' => (int) (new \DateTimeImmutable($date))->diff($other_date)->format('%r%a'),
+        'title' => $other->label(),
+        'url' => $other->toUrl()->toString(),
+        'image' => $uri !== '' ? $style->buildUrl($uri) : '',
+        'image_position' => $uri !== '' ? saho_focal_object_position($uri) : NULL,
+      ];
+    }
+    uasort($items, static fn(array $a, array $b): int => abs($a['days']) <=> abs($b['days']));
+    // Some events were entered twice, with the same picture.
+    return $pictured ? array_intersect_key($items, array_unique(array_column($items, 'image', 'nid'))) : $items;
+  };
+
+  $items = array_slice($collect($fetcher->loadEventsAround($date, 90, $limit, TRUE), TRUE), 0, $limit, TRUE);
+  if (count($items) < $limit) {
+    $items = array_slice($items + $collect($fetcher->loadEventsAround($date, 30, $limit), FALSE), 0, $limit, TRUE);
+  }
+  uasort($items, static fn(array $a, array $b): int => [$a['sort'], $a['nid']] <=> [$b['sort'], $b['nid']]);
+
+  $translation = \Drupal::translation();
+  foreach ($items as &$item) {
+    $days = abs($item['days']);
+    $before = $item['days'] < 0;
+    if ($days < 14) {
+      $item['distance'] = $before
+        ? $translation->formatPlural($days, '1 day before', '@count days before')
+        : $translation->formatPlural($days, '1 day later', '@count days later');
+    }
+    else {
+      $weeks = (int) round($days / 7);
+      $item['distance'] = $before
+        ? $translation->formatPlural($weeks, '1 week before', '@count weeks before')
+        : $translation->formatPlural($weeks, '1 week later', '@count weeks later');
+    }
+  }
+  return array_values($items);
 }
 
 /**

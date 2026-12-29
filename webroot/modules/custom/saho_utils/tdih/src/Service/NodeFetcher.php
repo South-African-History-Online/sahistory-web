@@ -169,6 +169,48 @@ class NodeFetcher {
   }
 
   /**
+   * Loads the events closest before and after a date, not on the date itself.
+   *
+   * @param string $date
+   *   YYYY-MM-DD.
+   * @param int $days
+   *   How far to look in each direction.
+   * @param int $limit
+   *   The maximum number of events in each direction.
+   * @param bool $pictured
+   *   Whether to load only events with a picture.
+   *
+   * @return \Drupal\node\NodeInterface[]
+   *   Published event nodes keyed by nid, oldest first.
+   */
+  public function loadEventsAround(string $date, int $days, int $limit, bool $pictured = FALSE): array {
+    $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    if (!$day || $day->format('Y-m-d') !== $date) {
+      return [];
+    }
+    $nearest = function (string $operator, string $end, string $end_operator, string $sort) use ($date, $limit, $pictured): array {
+      $query = $this->entityTypeManager->getStorage('node')->getQuery()
+        ->condition('type', 'event')
+        ->condition('status', 1)
+        ->condition('field_event_date', $date, $operator)
+        ->condition('field_event_date', $end, $end_operator)
+        // See loadPotentialEvents(): published-only query, no grants modules.
+        ->accessCheck(FALSE)
+        ->sort('field_event_date', $sort)
+        ->sort('nid', $sort)
+        ->range(0, $limit);
+      if ($pictured) {
+        $query->exists('field_event_image');
+      }
+      return array_values($query->execute());
+    };
+    return $this->loadPublishedNodes(array_merge(
+      array_reverse($nearest('<', $day->modify("-$days days")->format('Y-m-d'), '>=', 'DESC')),
+      $nearest('>', $day->modify("+$days days")->format('Y-m-d'), '<=', 'ASC'),
+    ));
+  }
+
+  /**
    * Loads published biographies whose birth date falls on a month-day.
    *
    * Backs the "Born on this day" aside. field_drupal_birth_date is a
