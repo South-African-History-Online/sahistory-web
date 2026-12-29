@@ -159,6 +159,13 @@ class CitationService {
   }
 
   /**
+   * Returns the full stop after a title, unless the title brings its own.
+   */
+  private function titleStop(string $title): string {
+    return preg_match('/[.?!\x{2026}]\s*$/u', $title) ? '' : '.';
+  }
+
+  /**
    * Cites a work by someone else, with SAHO as the archive that holds it.
    *
    * @param array $data
@@ -176,7 +183,7 @@ class CitationService {
     $url = $data['url'];
     $title = trim($data['title']);
     $html_title = Html::escape($title);
-    $title_stop = preg_match('/[.?!]$/', $title) ? '' : '.';
+    $title_stop = $this->titleStop($title);
     $names = count($creators) > 1
       ? implode(', ', array_slice($creators, 0, -1)) . ' and ' . end($creators)
       : $creators[0];
@@ -520,12 +527,13 @@ class CitationService {
     // APA format for website: Author. (Year, Month Day). Title (in italics).
     // Website name. URL.
     $citation = sprintf(
-          '%s. (%s, %s %s). <em>%s</em>. %s. %s',
+          '%s. (%s, %s %s). <em>%s</em>%s %s. %s',
           $data['site_name'],
           $created_year,
           $created_month,
           $created_day,
           Html::escape($data['title']),
+          $this->titleStop($data['title']),
           $data['site_name'],
           $data['url']
       );
@@ -587,8 +595,8 @@ class CitationService {
     // MLA 9 web page with a corporate author identical to the container:
     // start with the title, italicise the container, day-month-year dates.
     return sprintf(
-      '"%s." <em>%s</em>, %s, %s. Accessed %s.',
-      Html::escape($data['title']),
+      '"%s" <em>%s</em>, %s, %s. Accessed %s.',
+      Html::escape($data['title']) . $this->titleStop($data['title']),
       $data['site_name'],
       $created,
       $data['url'],
@@ -613,9 +621,9 @@ class CitationService {
     // Site name. Month Day, Year. URL. (Access dates only appear when no
     // publication date exists, and every record carries one.)
     return sprintf(
-      '%s. "%s." %s. %s. %s.',
+      '%s. "%s" %s. %s. %s.',
       $data['site_name'],
-      Html::escape($data['title']),
+      Html::escape($data['title']) . $this->titleStop($data['title']),
       $data['site_name'],
       $created,
       $data['url']
