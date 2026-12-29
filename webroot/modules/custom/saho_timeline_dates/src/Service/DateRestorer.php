@@ -137,6 +137,7 @@ final class DateRestorer {
     // Keeps the changed time.
     $node->setSyncing(TRUE);
     // The search index does not contain the date.
+    // @phpstan-ignore-next-line
     $node->search_api_skip_tracking = TRUE;
     $node->save();
   }
