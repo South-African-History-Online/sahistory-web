@@ -94,6 +94,16 @@ final class CitationServiceTest extends KernelTestBase {
   }
 
   /**
+   * A title that is a full sentence keeps its own full stop.
+   */
+  public function testSentenceAsTitle(): void {
+    $citations = $this->cite(['title' => 'The King is born.']);
+    $this->assertStringContainsString('<em>The King is born.</em> South African', $citations['apa']);
+    $this->assertStringStartsWith('"The King is born." <em>', $citations['mla']);
+    $this->assertStringContainsString('"The King is born." South African', $citations['chicago']);
+  }
+
+  /**
    * A named creator is the author, and SAHO the archive.
    */
   public function testOriginalCreator(): void {
