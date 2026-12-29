@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\saho_timeline_dates\Service;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Cache\CacheTagsChecksumInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\node\NodeInterface;
@@ -24,6 +25,7 @@ final class DateRestorer {
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly Connection $database,
     private readonly TimeInterface $time,
+    private readonly CacheTagsChecksumInterface $cacheTags,
   ) {}
 
   /**
@@ -139,6 +141,9 @@ final class DateRestorer {
     // The search index does not contain the date.
     // @phpstan-ignore-next-line
     $node->search_api_skip_tracking = TRUE;
+    // Core announces a change of the event lists once per process. Visitors
+    // rebuild those lists while this runs, so announce it for every event.
+    $this->cacheTags->reset();
     $node->save();
   }
 

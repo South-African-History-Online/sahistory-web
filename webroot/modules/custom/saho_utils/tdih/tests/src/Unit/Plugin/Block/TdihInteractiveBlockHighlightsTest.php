@@ -31,7 +31,7 @@ final class TdihInteractiveBlockHighlightsTest extends UnitTestCase {
   }
 
   /**
-   * Quiet days are complete, busy days show the richest events in order.
+   * Quiet days are complete, busy days show every event with a picture.
    */
   public function testHighlights(): void {
     $ids = fn(array $events) => array_column(TdihInteractiveBlock::highlights($events), 'id');
@@ -39,7 +39,7 @@ final class TdihInteractiveBlockHighlightsTest extends UnitTestCase {
     $this->assertSame(range(1, 10), $ids($this->day(10)));
     $this->assertSame([1, 2, 3, 4, 5], $ids($this->day(11)));
     $this->assertSame([1, 2, 7, 15, 20], $ids($this->day(20, [15], [7, 20])));
-    $this->assertSame([2, 6, 10, 14, 18], $ids($this->day(20, [2, 4, 6, 8, 10, 12, 14, 16, 18])));
+    $this->assertSame([2, 4, 6, 8, 10, 12, 14, 16, 18], $ids($this->day(20, [2, 4, 6, 8, 10, 12, 14, 16, 18])));
   }
 
 }

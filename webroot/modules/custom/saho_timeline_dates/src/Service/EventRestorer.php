@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\saho_timeline_dates\Service;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Cache\CacheTagsChecksumInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\node\NodeInterface;
 
@@ -22,6 +23,7 @@ final class EventRestorer {
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly TimeInterface $time,
+    private readonly CacheTagsChecksumInterface $cacheTags,
   ) {}
 
   /**
@@ -193,6 +195,9 @@ final class EventRestorer {
     $node->setRevisionUserId(1);
     // Keeps the changed time.
     $node->setSyncing(TRUE);
+    // Core announces a change of the event lists once per process. Visitors
+    // rebuild those lists while this runs, so announce it for every event.
+    $this->cacheTags->reset();
     $node->save();
   }
 

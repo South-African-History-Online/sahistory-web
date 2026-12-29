@@ -118,6 +118,23 @@ final class DateRestorerTest extends KernelTestBase {
   }
 
   /**
+   * Lists that visitors rebuild during a run are refreshed again.
+   */
+  public function testListsAreRefreshedForEveryEvent(): void {
+    $dates = [
+      $this->createNode() => '1948-09-04',
+      $this->createNode() => '1948-09-05',
+      $this->createNode() => '1948-09-06',
+    ];
+    $count = fn(): int => (int) $this->container->get('database')
+      ->query("SELECT invalidations FROM {cachetags} WHERE tag = 'node_list:event'")
+      ->fetchField();
+    $before = $count();
+    $this->restorer->restore($dates, 'a', FALSE);
+    $this->assertSame($before + 3, $count());
+  }
+
+  /**
    * A run with a limit is continued by the next run.
    */
   public function testLimit(): void {

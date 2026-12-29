@@ -42,7 +42,7 @@ class TdihInteractiveBlock extends BlockBase implements ContainerFactoryPluginIn
   private const FULL_LIST_LIMIT = 10;
 
   /**
-   * Events shown in full on a day with more than that.
+   * Fewest events shown in full on a day with more than that.
    */
   private const HIGHLIGHTS = 5;
 
@@ -636,14 +636,14 @@ class TdihInteractiveBlock extends BlockBase implements ContainerFactoryPluginIn
   /**
    * Picks the events to show in full when a day has too many for one list.
    *
-   * Events with a picture come first, then those with text. When there are
-   * many with a picture, the picks are spread over the years.
+   * Every event with a picture is shown. When those are few, events with text
+   * are added.
    *
    * @param array $events
    *   Event items, oldest first.
    *
    * @return array
-   *   All events of a quiet day, otherwise a few, oldest first.
+   *   All events of a quiet day, otherwise the picks, oldest first.
    */
   public static function highlights(array $events): array {
     if (count($events) <= self::FULL_LIST_LIMIT) {
@@ -651,8 +651,7 @@ class TdihInteractiveBlock extends BlockBase implements ContainerFactoryPluginIn
     }
     $pictured = array_values(array_filter($events, fn($event) => !empty($event['image'])));
     if (count($pictured) >= self::HIGHLIGHTS) {
-      $step = (count($pictured) - 1) / (self::HIGHLIGHTS - 1);
-      return array_map(fn($i) => $pictured[(int) round($i * $step)], range(0, self::HIGHLIGHTS - 1));
+      return $pictured;
     }
     $richness = fn($event) => (empty($event['image']) ? 0 : 2) + (empty($event['body']) ? 0 : 1);
     usort($events, fn($a, $b) => $richness($b) <=> $richness($a));
