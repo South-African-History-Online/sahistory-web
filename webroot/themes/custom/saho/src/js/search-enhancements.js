@@ -70,16 +70,27 @@
     renderPopularChips();
     renderRecentChips();
 
+    const form = document.getElementById('sahoSearchModalForm');
+    const modalInput = form ? form.querySelector('input[name="search_api_fulltext"]') : null;
+
+    // iOS only opens the keyboard when the field is focused during the tap,
+    // before Bootstrap has displayed the modal.
+    modal.addEventListener('show.bs.modal', () => {
+      modal.style.display = 'block';
+      modal.removeAttribute('aria-hidden');
+      modalInput?.focus({ preventScroll: true });
+    });
+
     // Re-render on open so recent chips stay fresh within a page's life.
+    // Bootstrap has just moved the focus to the modal: take it back.
     modal.addEventListener('shown.bs.modal', () => {
       renderPopularChips();
       renderRecentChips();
+      modalInput?.focus({ preventScroll: true });
     });
 
     // One history saver: the native (bubbling) submit event covers Enter,
     // the submit button and the mobile "go" key alike.
-    const form = document.getElementById('sahoSearchModalForm');
-    const modalInput = form ? form.querySelector('input[name="search_api_fulltext"]') : null;
     if (form && modalInput) {
       form.addEventListener('submit', () => {
         if (modalInput.value.trim()) {
