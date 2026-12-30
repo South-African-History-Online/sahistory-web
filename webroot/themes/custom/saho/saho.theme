@@ -2816,6 +2816,7 @@ function saho_preprocess_node__image(array &$variables): void {
     'clamp' => FALSE,
     'image_style' => 'saho_image_detail',
     'link_original' => TRUE,
+    'native_width' => TRUE,
   ];
   $lead_options = $image_options + ['loading' => 'eager'];
   $variables['record_image'] = _saho_record_image_props($node, 'field_image', 'field_source', '16 / 9', $lead_options);
@@ -3688,8 +3689,7 @@ function _saho_record_image_props(NodeInterface $node, string $image_field, stri
     // keeps the component's default position.
     'position' => saho_focal_object_position((string) $file->getFileUri(), $width > 0 ? $width : NULL, $height > 0 ? $height : NULL),
   ];
-  // The stored width only describes the original file, not a derivative.
-  if (($options['native_width'] || $orientation === 'landscape') && $options['image_style'] === NULL && $width > 0) {
+  if (($options['native_width'] || $orientation === 'landscape') && $width > 0) {
     $props['max_width'] = $width;
   }
   return $props;
@@ -3860,7 +3860,7 @@ function _saho_record_additional_images(NodeInterface $node, string $exclude_src
         'ratio' => (string) round($r, 4),
         'orientation' => $r < 0.95 ? 'portrait' : ($r <= 1.05 ? 'square' : 'landscape'),
         'loading' => $options['loading'],
-      ];
+      ] + ($options['native_width'] && $width > 0 ? ['max_width' => $width] : []);
       if (count($plates) >= 12) {
         return $plates;
       }
