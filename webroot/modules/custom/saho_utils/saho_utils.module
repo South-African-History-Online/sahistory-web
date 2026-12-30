@@ -38,16 +38,16 @@ function saho_utils_form_alter(&$form, FormStateInterface $form_state, $form_id)
   if ($form_id == 'views_exposed_form' && isset($form['#id']) && $form['#id'] == 'views-exposed-form-saho-archive-search-page-1') {
     _saho_utils_archive_refine_alter($form);
   }
+}
 
-  // Extend the year range for event date field to support historical dates.
-  // SAHO covers African history from earliest times to present.
-  if ($form_id === 'node_event_form' || $form_id === 'node_event_edit_form') {
-    if (isset($form['field_event_date']['widget'][0]['value'])) {
-      // Allow dates from year 1000 to 2100 for historical events.
-      // Note: Year must be 4 digits for Drupal's date range parser.
-      $form['field_event_date']['widget'][0]['value']['#date_year_range'] = '1000:2100';
-    }
-  }
+/**
+ * Implements hook_field_widget_single_element_WIDGET_TYPE_form_alter().
+ *
+ * Core only accepts 1900 to 2050, so a page with an older date could not be
+ * saved. The years need four digits for core's range parser.
+ */
+function saho_utils_field_widget_single_element_datetime_default_form_alter(array &$element, FormStateInterface $form_state, array $context): void {
+  $element['value']['#date_year_range'] = '1000:2100';
 }
 
 /**
