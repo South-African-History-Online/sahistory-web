@@ -2,6 +2,7 @@
 
 namespace Drupal\saho_tools\Controller;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\CacheableJsonResponse;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Controller\ControllerBase;
@@ -109,7 +110,7 @@ class SearchSuggestController extends ControllerBase {
               continue;
             }
             $payload['suggestions'][] = [
-              'title' => (string) $entity->label(),
+              'title' => Html::decodeEntities((string) $entity->label()),
               'url' => $entity->toUrl()->toString(),
               'type' => $entity->bundle(),
               'ref' => $this->displayRef ? $this->displayRef->getRef($entity) : '',

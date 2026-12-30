@@ -27,6 +27,17 @@ final class SearchSetupTest extends UnitTestCase {
   }
 
   /**
+   * The search pages match whole words, not every word one letter away.
+   */
+  public function testSearchPagesMatchWholeWords(): void {
+    foreach (['saho_global_search', 'saho_archive_search'] as $id) {
+      $yaml = file_get_contents(dirname(DRUPAL_ROOT) . "/config/sync/views.view.$id.yml");
+      $this->assertStringContainsString('parse_mode: terms', $yaml);
+      $this->assertStringNotContainsString('fuzzy_terms', $yaml);
+    }
+  }
+
+  /**
    * The suggest endpoint only names fields that the index searches as text.
    */
   public function testSuggestFieldsExistInIndex(): void {

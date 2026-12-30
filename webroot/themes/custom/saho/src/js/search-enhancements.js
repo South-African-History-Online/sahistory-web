@@ -5,7 +5,7 @@
  * The search-field SDC is a plain GET form - native submission does the
  * work. This behavior only decorates: mobile keyboard hints, an
  * empty-submit guard, the Cmd/Ctrl+K shortcut, and the search-modal
- * popular/recent chips (localStorage).
+ * recent-search chips (localStorage).
  */
 
 ((Drupal, once) => {
@@ -65,9 +65,6 @@
    *   The #mobileSearchModal element.
    */
   function initSearchModal(modal) {
-    // Swap the Twig fallback chips for live data at attach time - waiting
-    // for the modal to open makes the fallback flash before the jump.
-    renderPopularChips();
     renderRecentChips();
 
     const form = document.getElementById('sahoSearchModalForm');
@@ -84,7 +81,6 @@
     // Re-render on open so recent chips stay fresh within a page's life.
     // Bootstrap has just moved the focus to the modal: take it back.
     modal.addEventListener('shown.bs.modal', () => {
-      renderPopularChips();
       renderRecentChips();
       modalInput?.focus({ preventScroll: true });
     });
@@ -99,10 +95,17 @@
       });
     }
 
-    // Recent chip click: navigate to the stored query.
+    // Recent chip click: remove the stored query, or search for it.
     const recentChips = document.getElementById('sahoSearchRecentChips');
     if (recentChips) {
       recentChips.addEventListener('click', (e) => {
+        const dismiss = e.target.closest('.saho-chip-dismiss');
+        if (dismiss) {
+          storeHistory(loadHistory().filter((q) => q !== dismiss.dataset.query));
+          renderRecentChips();
+          (recentChips.querySelector('.saho-chip-dismiss') || modalInput)?.focus();
+          return;
+        }
         const chip = e.target.closest('.saho-search-chip--recent[data-query]');
         if (!chip) {
           return;
@@ -130,7 +133,16 @@
     let history = loadHistory();
     history = history.filter((q) => q.toLowerCase() !== query.toLowerCase());
     history.unshift(query);
-    history = history.slice(0, MAX_HISTORY);
+    storeHistory(history.slice(0, MAX_HISTORY));
+  }
+
+  /**
+   * Write the search history to localStorage.
+   *
+   * @param {string[]} history
+   *   The queries to store, most recent first.
+   */
+  function storeHistory(history) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
     } catch (_) {
@@ -160,37 +172,6 @@
   }
 
   /**
-   * Replace popular-search chips with real data from drupalSettings.
-   *
-   * If drupalSettings.sahoSearch.popularSearches is populated (by
-   * saho_statistics), swap out the hardcoded Twig chips. If empty, the
-   * Twig fallback chips remain untouched.
-   */
-  function renderPopularChips() {
-    const popular =
-      (typeof drupalSettings !== 'undefined' &&
-        drupalSettings.sahoSearch &&
-        drupalSettings.sahoSearch.popularSearches) ||
-      [];
-
-    if (popular.length === 0) {
-      return;
-    }
-
-    const container = document.getElementById('sahoPopularChips');
-    if (!container) {
-      return;
-    }
-
-    container.innerHTML = popular
-      .map(
-        (item) =>
-          `<a href="${escapeAttr(item.url)}" class="saho-search-chip">${escapeHtml(item.label)}</a>`
-      )
-      .join('');
-  }
-
-  /**
    * Render recent-search chips from localStorage into the modal.
    */
   function renderRecentChips() {
@@ -202,6 +183,7 @@
 
     const history = loadHistory();
     if (history.length === 0) {
+      chipsEl.innerHTML = '';
       container.hidden = true;
       return;
     }
@@ -209,10 +191,10 @@
     chipsEl.innerHTML = history
       .map(
         (q) =>
-          `<button type="button" class="saho-search-chip saho-search-chip--recent" data-query="${escapeAttr(q)}" aria-label="Search for ${escapeAttr(q)}">` +
-          `${escapeHtml(q)}` +
-          `<span class="saho-chip-dismiss" aria-hidden="true">×</span>` +
-          '</button>'
+          `<span class="d-inline-flex">` +
+          `<button type="button" class="saho-search-chip saho-search-chip--recent" data-query="${escapeAttr(q)}" aria-label="Search for ${escapeAttr(q)}">${escapeHtml(q)}</button>` +
+          `<button type="button" class="saho-search-chip saho-chip-dismiss" data-query="${escapeAttr(q)}" aria-label="Remove ${escapeAttr(q)} from recent searches">×</button>` +
+          '</span>'
       )
       .join('');
 
