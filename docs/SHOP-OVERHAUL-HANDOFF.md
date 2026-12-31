@@ -22,6 +22,7 @@ Updated 31 December 2026.
 - Gifts as orders: a once-off PayFast gift is an order line without a product, and the basket offers to add one (#806). Open as a draft.
 
 - The switch: `saho_store` is the default theme (#808), with care for the pages without a mock-up: account, orders, Wall of Champions, texts. Open as a draft. It must go live together with #804 and #806.
+- Leftovers: slider, blog, wishlist, Font Awesome and US dollar are out of the shop's configuration (#810). Open as a draft.
 
 **In progress**
 
@@ -29,7 +30,8 @@ Updated 31 December 2026.
 
 **Next**
 
-- Leftovers, after asking: the old theme, slider, blog, wishlist, demo slides, Font Awesome.
+- One release after the switch, after asking: the old theme, and the Composer packages of Commerce Wishlist and Font Awesome. A module's code must still be there when the deploy uninstalls it.
+- After asking: Commerce Recurring, and Views Slideshow, which only the slider used.
 
 **Open questions**
 
