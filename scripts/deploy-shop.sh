@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -eo pipefail
 
 ###############################################################################
 # SAHO Shop Site Deployment Script
@@ -60,11 +60,11 @@ echo -e "${GREEN}✓ Maintenance ON${NC}"
 # Deploy
 echo -e "${YELLOW}[4/4] Running drush deploy...${NC}"
 echo ""
-vendor/bin/drush deploy -y -v --uri="${SITE_URI}" 2>&1 | tee -a "${LOG_FILE}" || error_exit "Deploy 1 failed"
+vendor/bin/drush deploy -y -v --uri="${SITE_URI}" 2>&1 | tee -a "${LOG_FILE}" || log "Deploy 1 failed, the second one tries again"
 echo ""
-echo -e "${GREEN}✓ Deploy 1/2 complete${NC}"
+echo -e "${GREEN}✓ Deploy 1/2 done${NC}"
 echo ""
-vendor/bin/drush deploy -y -v --uri="${SITE_URI}" 2>&1 | tee -a "${LOG_FILE}" || error_exit "Deploy 2 failed"
+vendor/bin/drush deploy -y -v --uri="${SITE_URI}" 2>&1 | tee -a "${LOG_FILE}" || error_exit "Deploy 2 failed. The shop stays in maintenance mode."
 
 # The catalogue reads from this index, and a change to its fields empties it.
 vendor/bin/drush search-api:index products --uri="${SITE_URI}" >> "${LOG_FILE}" 2>&1 || echo -e "${YELLOW}Search index not filled; cron will do it${NC}"

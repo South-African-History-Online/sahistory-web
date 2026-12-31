@@ -31,7 +31,7 @@ Updated 31 December 2026.
 **Next**
 
 - One release after the switch, after asking: the old theme, and the Composer packages of Commerce Wishlist and Font Awesome. A module's code must still be there when the deploy uninstalls it.
-- After asking: Commerce Recurring, and Views Slideshow, which only the slider used.
+- After asking: Commerce Recurring, and Views Slideshow, which nothing uses.
 
 **Open questions**
 
@@ -134,7 +134,6 @@ Gaps in existing components: no publication content type for RecordHeader, Badge
 - PurgeCSS strips runtime classes from the main theme's bundle. Verify in a production build. `saho/css/tokens.css` and the component CSS are served as written.
 - PurgeCSS also strips typefaces that are named only inside custom properties. Libre Caslon Display never reached production on the main site, so its large titles are set in Libre Caslon Text. The shop follows the mock-ups and loads the Display face itself.
 - `saho/src/scss/abstracts/_design-tokens.scss` redefines some token names (font sizes, line heights, transitions) for the main site. A shared component that uses those can differ between the sites; prefer the `--fs-*`, `--lh-*` and `--t-*` names.
-- Font Awesome no longer loads its files (`load_assets` in `fontawesome.settings`). When `saho_shop` goes, uninstall the `fontawesome` module instead.
 
 ## House rules
 
