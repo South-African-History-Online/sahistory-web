@@ -24,6 +24,20 @@ function saho_payfast_commerce_payment_gateway_info_alter(array &$definitions): 
 }
 
 /**
+ * Implements hook_menu_local_tasks_alter().
+ *
+ * This tab lists subscriptions of Commerce, which the shop does not use. Our
+ * members have a link to their membership on the account page.
+ */
+function saho_payfast_menu_local_tasks_alter(array &$data): void {
+  foreach (array_keys($data['tabs'][0] ?? []) as $id) {
+    if (str_starts_with($id, 'views_view:view.commerce_user_subscriptions.')) {
+      unset($data['tabs'][0][$id]);
+    }
+  }
+}
+
+/**
  * Implements hook_cron().
  */
 function saho_payfast_cron(): void {

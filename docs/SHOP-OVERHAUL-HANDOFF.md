@@ -21,13 +21,15 @@ Updated 31 December 2026.
 
 - Gifts as orders: a once-off PayFast gift is an order line without a product, and the basket offers to add one (#806). Open as a draft.
 
+- The switch: `saho_store` is the default theme (#808), with care for the pages without a mock-up: account, orders, Wall of Champions, texts. Open as a draft. It must go live together with #804 and #806.
+
 **In progress**
 
-- Nothing.
+- Tests of real subscription notifications from the PayFast sandbox, for #804.
 
 **Next**
 
-- The switch to the new theme. The decisions are made; see Decided.
+- Leftovers, after asking: the old theme, slider, blog, wishlist, demo slides, Font Awesome.
 
 **Open questions**
 
@@ -130,7 +132,7 @@ Gaps in existing components: no publication content type for RecordHeader, Badge
 - PurgeCSS strips runtime classes from the main theme's bundle. Verify in a production build. `saho/css/tokens.css` and the component CSS are served as written.
 - PurgeCSS also strips typefaces that are named only inside custom properties. Libre Caslon Display never reached production on the main site, so its large titles are set in Libre Caslon Text. The shop follows the mock-ups and loads the Display face itself.
 - `saho/src/scss/abstracts/_design-tokens.scss` redefines some token names (font sizes, line heights, transitions) for the main site. A shared component that uses those can differ between the sites; prefer the `--fs-*`, `--lh-*` and `--t-*` names.
-- The shop blocks two Font Awesome libraries by name in `saho_store.info.yml`. When `saho_shop` goes, uninstall the `fontawesome` module instead.
+- The shop keeps Font Awesome off its pages in `saho_store_page_attachments_alter()`. When `saho_shop` goes, uninstall the `fontawesome` module instead.
 
 ## House rules
 

@@ -1,0 +1,24 @@
+{#
+/**
+ * @file
+ * The Wall of Champions.
+ *
+ * Available variables:
+ * - champions: Name, testimonial and start date of the members who asked for it.
+ */
+#}
+<p>{{ 'These Champions keep South African history free to read. Thank you.'|t }}</p>
+{% if champions %}
+  <ul class="store-wall">
+    {% for champion in champions %}
+      <li>
+        <h2>{{ champion.display_name }}</h2>
+        {% if champion.testimonial %}<blockquote>{{ champion.testimonial }}</blockquote>{% endif %}
+        {% if champion.member_since %}<p class="saho-meta">{{ 'Champion since @date'|t({'@date': champion.member_since|format_date('custom', 'F Y')}) }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>{{ 'There are no names here yet. Champions choose for themselves whether their name is shown.'|t }}</p>
+{% endif %}
+<p><a class="button" href="{{ path('champion_access.champion_page') }}">{{ 'Become a Champion'|t }}</a></p>
