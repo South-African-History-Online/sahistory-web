@@ -12,16 +12,16 @@ Updated 31 December 2026.
 - PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Draft #789.
 - PR 2, chrome: header, footer, Basket wording through the `saho_commerce` module (#790). Open as a draft.
 - PR 3, publication and catalogue: book page, catalogue with search and categories, prices written as R500 (#792). Open as a draft.
-
 - PR 4, support chooser: /champion, /donate and the membership pages, with the email step at /donate/details (#794). Open as a draft.
+- Home page: three ways to give support, the newest books, the compact chooser (#796). Open as a draft.
 
 **In progress**
 
-- Home page.
+- Basket.
 
 **Next**
 
-- Basket and checkout.
+- Checkout, then the payment pull requests after approval of the plan.
 - With the basket page: its table scrolls sideways at 390, and lines show no book title.
 
 **Open questions**

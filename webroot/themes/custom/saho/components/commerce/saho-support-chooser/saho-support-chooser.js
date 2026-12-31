@@ -5,7 +5,8 @@
 ((Drupal, once) => {
   Drupal.behaviors.sahoSupportChooser = {
     attach(context) {
-      once('saho-support', '.saho-support', context).forEach((chooser) => {
+      const full = '.saho-support:not(.saho-support--compact)';
+      once('saho-support', full, context).forEach((chooser) => {
         chooser.closest('form').noValidate = false;
         const picked = (name) => chooser.querySelector(`[name="${name}"]:checked`);
         const other = chooser.querySelector('[name="other"]');

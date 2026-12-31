@@ -1,0 +1,76 @@
+{#
+/**
+ * @file
+ * Home page.
+ *
+ * Available variables:
+ * - lowest_price: Price of the cheapest book.
+ * - books: The newest books.
+ * - support: Rows of the support chooser, by question.
+ */
+#}
+{% set champion = path('champion_access.champion_page') %}
+{% set catalogue = path('view.publications_search.page_1') %}
+{% set prices = [support.give.monthly.price ?? '', support.tier.champion.price ?? '']|filter(price => price) %}
+{% set doors = [
+  {
+    title: 'Buy a book'|t,
+    url: catalogue,
+    text: 'Histories, memoirs, poetry and photography.'|t,
+    meta: lowest_price ? 'From @price'|t({'@price': lowest_price|commerce_price_format}),
+  },
+  {
+    title: 'Become a Champion'|t,
+    url: champion,
+    text: 'A regular contribution. Cancel at any time.'|t,
+    meta: prices|length == 2 ? '@month a month or @year'|t({'@month': prices[0], '@year': prices[1]}),
+  },
+  {
+    title: 'Give once'|t,
+    url: path('saho_donate.form'),
+    text: 'Any amount, in rand or your own currency.'|t,
+    meta: 'PayFast, PayPal or Snapscan'|t,
+  },
+] %}
+<div class="store-home">
+  <div class="store-home__top">
+    <div class="store-intro">
+      <h1>{{ 'Buy a book, become a Champion or give once.'|t }}</h1>
+      <p>{{ 'South African History Online is free to read. This shop is how readers pay for it.'|t }}</p>
+    </div>
+    <nav class="store-doors" aria-label="{{ 'Ways to support SAHO'|t }}">
+      {% for door in doors %}
+        <a href="{{ door.url }}">
+          <span class="store-doors__title">{{ door.title }}<span aria-hidden="true">→</span></span>
+          <span class="store-doors__text">{{ door.text }}</span>
+          {% if door.meta %}<span class="saho-meta">{{ door.meta }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {% if books %}
+    <section aria-labelledby="new-books">
+      <div class="store-home__heading">
+        <h2 id="new-books">{{ 'New books'|t }}</h2>
+        <a href="{{ catalogue }}">{{ 'All books'|t }}</a>
+      </div>
+      <div class="store-home__books">
+        {% for book in books %}
+          {{ include('saho:saho-book-card', book|merge({ price: book.price|commerce_price_format, heading: 'h3' }), with_context = false) }}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% set give %}
+    {% for key, row in support.give %}
+      {% set input %}<input type="radio" name="give" value="{{ key }}"{{ loop.first ? ' checked' }}>{% endset %}
+      {{ include('saho:saho-option-row', row|merge({ input: input }), with_context = false) }}
+    {% endfor %}
+  {% endset %}
+  {% set submit %}<button type="submit" class="saho-support__button">{{ 'Continue'|t }}</button>{% endset %}
+  <form action="{{ champion }}" method="get">
+    {{ include('saho:saho-support-chooser', { compact: true, give: give, submit: submit }, with_context = false) }}
+  </form>
+</div>

@@ -6,6 +6,7 @@
  * Available variables:
  * - page.header: The Basket link.
  * - page.highlighted, page.content: The page itself.
+ * - front: Data for the home page, only there.
  * - directory: Path of this theme.
  */
 #}
@@ -40,7 +41,11 @@
 
 <main id="main-content" class="store-page" tabindex="-1">
   {{ page.highlighted }}
-  {{ page.content }}
+  {% if front %}
+    {{ include('@saho_store/home.html.twig', front, with_context = false) }}
+  {% else %}
+    {{ page.content }}
+  {% endif %}
 </main>
 
 <footer class="store-footer">

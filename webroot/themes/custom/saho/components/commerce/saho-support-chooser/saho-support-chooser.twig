@@ -1,15 +1,18 @@
 {#
 /**
  * @file SAHO Support chooser SDC.
- * props: monthly_price, paypal_url, snapscan_url, snapscan_qr
+ * props: compact, monthly_price, paypal_url, snapscan_url, snapscan_qr
  * slots: give, tiers, amounts, other, payfast, pay_once, submit
  */
 #}
-<div{{ attributes.addClass('saho-support') }}>
+<div{{ attributes.addClass('saho-support', compact ? 'saho-support--compact') }}>
   <fieldset class="saho-support__group">
     <legend>{{ 'How do you want to give?'|t }}</legend>
     {{ give }}
   </fieldset>
+  {% if compact %}
+  <div class="saho-support__next">{{ submit }}</div>
+  {% else %}
 
   {% if monthly_price %}
     <div class="saho-support__detail saho-support__monthly">
@@ -63,4 +66,5 @@
       <p class="saho-support__note">{{ 'You confirm the amount in the Snapscan app.'|t }}</p>
     </div>
   </div>
+  {% endif %}
 </div>

@@ -13,6 +13,57 @@ use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\taxonomy\TermInterface;
 
 /**
+ * Implements hook_preprocess_HOOK() for page.
+ */
+function saho_store_preprocess_page(array &$variables): void {
+  if (!$variables['is_front']) {
+    return;
+  }
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $variations = $entity_type_manager->getStorage('commerce_product_variation');
+  $lowest = $variations->getQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->condition('product_id.entity.status', 1)
+    ->condition('price.number', 0, '>')
+    ->sort('price.number')
+    ->range(0, 1)
+    ->execute();
+  $products = $entity_type_manager->getStorage('commerce_product');
+  $newest = $products->getQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->condition('variations.entity.status', 1)
+    ->condition('variations.entity.price.number', 0, '>')
+    ->exists('field_images')
+    ->sort('created', 'DESC')
+    ->range(0, 3)
+    ->execute();
+  $books = $products->loadMultiple($newest);
+  $form = \Drupal::formBuilder()->getForm(SupportForm::class);
+
+  $variables['front'] = [
+    'lowest_price' => $lowest ? $variations->load(reset($lowest))->getPrice() : NULL,
+    'books' => array_map(static fn(ProductInterface $book): array => [
+      'href' => $book->toUrl()->toString(),
+      'title' => $book->label(),
+      'author' => (string) ($book->get('field_author')->value ?: $book->get('field_editor')->value),
+      'price' => $book->getDefaultVariation()?->getPrice(),
+      'cover' => _saho_store_cover($book, FALSE),
+    ], array_values($books)),
+    'support' => $form['#rows'],
+  ];
+  $cache = CacheableMetadata::createFromRenderArray($variables)
+    ->merge(CacheableMetadata::createFromRenderArray($form));
+  foreach ($books as $book) {
+    $cache->addCacheableDependency($book);
+  }
+  $cache->applyTo($variables);
+}
+
+/**
  * Implements hook_preprocess_HOOK() for commerce_product.
  */
 function saho_store_preprocess_commerce_product(array &$variables): void {
@@ -89,11 +140,12 @@ function saho_store_preprocess_commerce_product(array &$variables): void {
 }
 
 /**
- * Builds the cover of a book, or nothing when it has none.
+ * Builds the cover of a book, or nothing when there is no picture.
  */
 function _saho_store_cover(ProductInterface $product, bool $main): array {
   $image = $product->get('field_images')->first();
-  if (!$image?->entity) {
+  // Some old records point to a file that is gone.
+  if (!$image?->entity || !file_exists($image->entity->getFileUri())) {
     return [];
   }
   return [
