@@ -59,7 +59,7 @@ Updated 31 December 2026.
 - The catalogue searches title and author through the index `products`. A change to its fields empties the index, so `scripts/deploy-shop.sh` fills it again after the import.
 - The delivery prices on the book page are written in the template. They must follow the shipping methods.
 - The large and quiet buttons follow the design system. The medium button of the main site did not change.
-- The new theme ships dark. `config/shop/system.theme.yml` keeps `saho_shop` as the default until every page has been rebuilt, so the early pull requests can be merged without changing the live shop. The checkout pull request switches it.
+- The new theme becomes the default in the last pull request of the stack (#808), so the earlier ones do not change how the live shop looks.
 - To see the new theme locally after a config import: `ddev drush --uri=https://shop.ddev.site config:set system.theme default saho_store -y`, then `cr`.
 - When a theme is installed by a config import, Drupal disables its blocks and moves them to the first region in that same run. A second import repairs it. `scripts/deploy-shop.sh` already runs `drush deploy` twice; do not reduce that to one.
 - `config:status` on the shop always lists about 12 objects, such as `user.role.shop_manager`. Their files have no `uuid` or another key order. That is not drift.
@@ -132,7 +132,7 @@ Gaps in existing components: no publication content type for RecordHeader, Badge
 - PurgeCSS strips runtime classes from the main theme's bundle. Verify in a production build. `saho/css/tokens.css` and the component CSS are served as written.
 - PurgeCSS also strips typefaces that are named only inside custom properties. Libre Caslon Display never reached production on the main site, so its large titles are set in Libre Caslon Text. The shop follows the mock-ups and loads the Display face itself.
 - `saho/src/scss/abstracts/_design-tokens.scss` redefines some token names (font sizes, line heights, transitions) for the main site. A shared component that uses those can differ between the sites; prefer the `--fs-*`, `--lh-*` and `--t-*` names.
-- The shop keeps Font Awesome off its pages in `saho_store_page_attachments_alter()`. When `saho_shop` goes, uninstall the `fontawesome` module instead.
+- Font Awesome no longer loads its files (`load_assets` in `fontawesome.settings`). When `saho_shop` goes, uninstall the `fontawesome` module instead.
 
 ## House rules
 
