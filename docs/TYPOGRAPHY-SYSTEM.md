@@ -52,7 +52,7 @@ font-family: "Inter", -apple-system, BlinkMacSystemFont,
              sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:369`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Fallback Strategy
 
@@ -124,7 +124,7 @@ All typography scales smoothly using `clamp(min, preferred, max)`:
 /* Desktop: 80px, Mobile: 48px */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:116-125`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Semantic Heading Tokens
 
@@ -144,7 +144,7 @@ Map headings to the fluid scale:
 --saho-font-display: var(--saho-font-size-4xl);     /* 40-64px */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:128-137`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Size Usage Guide
 
@@ -184,7 +184,7 @@ Map headings to the fluid scale:
 --saho-line-height-loose: 1.8;      /* 180% */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:143-147`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Line Height Usage
 
@@ -228,7 +228,7 @@ Map headings to the fluid scale:
 --saho-font-weight-black: 900;
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:153-158`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Weight Usage Guidelines
 
@@ -569,7 +569,7 @@ All typography tested at 200% browser zoom:
 
 ## References
 
-- **Design Tokens**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+- **Design Tokens**: `/webroot/themes/custom/saho/css/tokens.css`
 - **Button System**: `/webroot/themes/custom/saho/src/scss/_bootswatch.scss`
 - **Component Examples**: `/webroot/themes/custom/saho/components/`
 - **WCAG 2.1**: https://www.w3.org/WAI/WCAG21/quickref/

@@ -1,0 +1,103 @@
+# SAHO shop overhaul 2027 - handoff
+
+Read `SHOP-OVERHAUL-AUDIT.md` with this. The specification is `docs/design-system/shop/`.
+
+## State
+
+Updated 31 December 2026.
+
+**Done**
+
+- Step 0, the spike: components of `saho` render from another theme when `saho` is installed but not the default.
+- PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Open as a draft.
+
+**In progress**
+
+- PR 2, chrome.
+
+**Next**
+
+- PR 3, publication and catalogue. It brings the shared button in line with the design system, because "Add to basket" needs it. That also changes the 404 and FAQ buttons of the main site. Also fix there: catalogue buttons overlap at 390.
+- With the basket page: its table scrolls sideways at 390, and lines show no book title.
+
+**Open questions**
+
+- The plans for recurring billing and for gifts as orders need approval before any payment code.
+- PayFast takes only cards for recurring payments, but the membership checkout mock-up says "by card or instant EFT".
+- The yearly tiers include a book, but the membership checkout mock-up asks for no address.
+
+**Good to know**
+
+- The new theme ships dark. `config/shop/system.theme.yml` keeps `saho_shop` as the default until every page has been rebuilt, so the early pull requests can be merged without changing the live shop. The checkout pull request switches it.
+- To see the new theme locally after a config import: `ddev drush --uri=https://shop.ddev.site config:set system.theme default saho_store -y`, then `cr`.
+- When a theme is installed by a config import, Drupal disables its blocks and moves them to the first region in that same run. A second import repairs it. `scripts/deploy-shop.sh` already runs `drush deploy` twice; do not reduce that to one.
+- `config:status` on the shop always lists about 12 objects, such as `user.role.shop_manager`. Their files have no `uuid` or another key order. That is not drift.
+- `drush theme:install` copies the blocks of the default theme into the new theme. Install through a config import instead, which does not.
+
+## Decided
+
+- Champion memberships become really recurring, monthly and yearly, through PayFast.
+- The word is Basket, everywhere: header, buttons, page title, emails.
+- Container width is 1200 (`--container-standard`).
+- Once-off gifts through PayFast become Commerce orders.
+- The mock-ups are approved as they stand.
+- Theme: a lean new shop theme that shares `saho` libraries and SDCs. Not a sub-theme.
+- The one donate page lives on the shop.
+- Tier benefits: only what the mock-ups state.
+- Delivery: the five methods in `saho_shop_shipping`.
+- Gateway sentences: as in the mock-ups.
+- Leftovers to delete, last and after asking: slider, blog, wishlist, demo slides. Keep the `default` product and variation types until the Champion products have moved. USD only if no order uses it.
+
+## What the mock-ups specify
+
+Nine screens, each at 390 and 1280 wide, from one markup. Layout is intrinsic: flex wrap and auto-fit grids, no breakpoints. Build the theme the same way.
+
+- **Chrome.** Lockup "SAHO Shop", a text link "Basket (n)", and a ruled strip with three links: Books, Become a Champion, Give once. No menu button. Footer on ink with four link groups; social links are words.
+- **Home.** One sentence as H1, three doors, three new books, the compact chooser.
+- **Catalogue.** Search field with category scopes, cards with cover, category, title, author and price. No button on the card.
+- **Publication.** RecordHeader, then cover, price, one line on delivery, one line on payment and "Add to basket" inside the first 670 px on a 390 px phone. MetadataBlock for delivery and payment, and for publication details.
+- **Support chooser.** One component, three states: monthly, yearly, once. First "How do you want to give?", then the amount, then "How do you want to pay?". Memberships show PayFast only, with one line pointing supporters abroad to a regular PayPal gift. Once shows PayFast, PayPal and Snapscan. The Snapscan QR appears once, and only when Snapscan is chosen.
+- **Basket.** Lines, quantity, a compact "Add a gift to SAHO" that adds an order line, totals, Checkout.
+- **Checkout, books.** Email, delivery method, then only the fields that method needs, payment statement, order summary. Guest checkout.
+- **Checkout, membership or gift.** Email, Wall of Champions choice, payment statement. No delivery.
+
+## New components for the design system
+
+Each one as an SDC in `saho/components/commerce/` and as a card in the design system, so the main site can reuse it.
+
+1. Support chooser (full and compact).
+2. Price with add-to-basket.
+3. Basket line with quantity control.
+4. Checkout steps.
+5. Option row: radio, title, one sentence, price. Used by the chooser and by delivery.
+6. Amount buttons with a free amount field.
+7. Form field: label, 48 px input, help line.
+
+Gaps in existing components: no publication content type for RecordHeader, Badge and ArchiveCard; ArchiveCard has no cover slot at book proportions; Tag, Button at md and the SearchField scopes are below 44 px touch height.
+
+## Order of pull requests
+
+0. Spike. Done.
+1. Tokens and fonts as one small `saho/tokens` library, used by both themes. The new theme makes no requests to other hosts.
+2. Chrome: header, footer, Basket wording, footer Donate link made relative.
+3. Publication and catalogue. Format prices as R500, hide empty detail rows.
+4. Support chooser. One component replaces the tier grid, the pathways block and the hard-coded PayPal link and QR path in `page--front`. Prices from products only; remove the four 2 500 fallbacks. Decide how the main-site block gets prices, since it has no Commerce.
+5. Checkout: a flow without delivery for memberships and gifts. Switch the shop to the new theme.
+6. Payments, each its own pull request:
+   - Recurring billing. The `champion` role must end when a subscription ends, and a guest buyer must still become a Champion.
+   - Gifts as orders: an order type and flow without delivery, replacing the direct post in `DonateForm`.
+7. Remove leftovers last, after moving the Champion products off the default types.
+
+## Traps
+
+- Repository config and live config have drifted before. Export shop config and compare before changing it.
+- `commerce_recurring` is enabled but unused. Do not route orders through it again without a gateway that can store a payment method (see PR #350).
+- Layout Builder overrides live in the database.
+- PurgeCSS strips runtime classes from the main theme's bundle. Verify in a production build. `saho/css/tokens.css` and the component CSS are served as written.
+- PurgeCSS also strips typefaces that are named only inside custom properties. Libre Caslon Display never reached production on the main site, so its large titles are set in Libre Caslon Text. The shop follows the mock-ups and loads the Display face itself.
+- `saho/src/scss/abstracts/_design-tokens.scss` redefines some token names (font sizes, line heights, transitions) for the main site. A shared component that uses those can differ between the sites; prefer the `--fs-*`, `--lh-*` and `--t-*` names.
+- The shop blocks two Font Awesome libraries by name in `saho_store.info.yml`. When `saho_shop` goes, uninstall the `fontawesome` module instead.
+
+## House rules
+
+`SAHO-XX: Clear description` commits, phpcs with the Drupal standard. Never touch payment credentials or `settings.php` secrets, never take PayFast out of live mode on production, and ask before changing products, prices, orders, subscriptions or roles. Verify every pull request on both sites in DDEV, at phone and desktop width, with a production build.

@@ -26,7 +26,7 @@ Established during the 2026 design system modernization, this unified token syst
 
 The SAHO design token system follows these principles:
 
-1. **Single Source of Truth**: All design values defined in `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+1. **Single Source of Truth**: All design values defined in `/webroot/themes/custom/saho/css/tokens.css`. Not fully true yet: `src/scss/abstracts/_design-tokens.scss` still redefines some font sizes, line heights and transitions for the main site only
 2. **CSS Custom Properties First**: Runtime-configurable tokens using `--saho-*` naming convention
 3. **Component Isolation**: Components can scope tokens locally while inheriting global values
 4. **8px Baseline Grid**: All spacing uses multiples of 8px for consistent rhythm
@@ -62,7 +62,7 @@ The SAHO design token system follows these principles:
 --saho-color-forest-green: #2d5016;         /* Biography content type color */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:28-34`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Alpha Variants (Overlays & Shadows)
 
@@ -166,7 +166,7 @@ All spacing uses multiples of 8px for consistent vertical rhythm and alignment.
 --saho-space-16: 8rem;          /* 128px - Maximum spacing */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:89-101`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Usage Guidelines
 
@@ -232,7 +232,7 @@ All typography scales smoothly between mobile and desktop using `clamp()`:
 --saho-font-size-5xl: clamp(3rem, 2.5rem + 2.5vw, 5rem);             /* 48-80px */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:116-125`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Heading-Specific Tokens
 
@@ -281,7 +281,7 @@ font-family: "Inter", -apple-system, BlinkMacSystemFont,
              sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:369`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ---
 
@@ -561,7 +561,7 @@ $font-size-base: 1rem;
 
 **NEW (Current Standard)**:
 ```css
-/* Global tokens defined in _variables.scss */
+/* Global tokens defined in css/tokens.css */
 :root {
   --saho-color-primary: #990000;
   --saho-space-3: 1.5rem;
@@ -712,7 +712,7 @@ Module CSS files (`.css` in `webroot/modules/custom/*/css/`) **cannot** use SCSS
 
 ### Token availability
 
-All `--saho-*` tokens from `_variables.scss` are declared in `:root` and inherited by every element, including those rendered by Drupal modules. No additional setup is needed.
+All `--saho-*` tokens from `css/tokens.css` are declared in `:root` and inherited by every element, including those rendered by Drupal modules. No additional setup is needed.
 
 ### Fallback values
 
@@ -760,7 +760,7 @@ Design tokens tested and working in:
 
 ## References
 
-- **File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+- **File**: `/webroot/themes/custom/saho/css/tokens.css`
 - **Button System**: `/webroot/themes/custom/saho/src/scss/_bootswatch.scss`
 - **Component Examples**: `/webroot/themes/custom/saho/components/`
 - **Module Styles**: `/webroot/modules/custom/*/css/*-modern.css`

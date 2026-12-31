@@ -95,7 +95,7 @@ The SAHO color system provides:
 --saho-color-gray-900: #0f172a;         /* Deepest - high emphasis */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:50-60`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Surface & Border Colors
 
@@ -259,7 +259,7 @@ All color combinations tested at 200% browser zoom:
 --saho-color-info: #3b82f6;             /* RGB(59, 130, 246) */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:66-69`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Usage Examples
 
@@ -327,7 +327,7 @@ All color combinations tested at 200% browser zoom:
 --saho-color-black-alpha-20: rgba(0, 0, 0, 0.2);      /* Hover shadows */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:37-44`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Usage Examples
 
@@ -534,7 +534,7 @@ All color combinations tested at 200% browser zoom:
 
 ### Reserved Tokens
 
-**From** `/webroot/themes/custom/saho/src/scss/base/_variables.scss:278-286`:
+**From** `/webroot/themes/custom/saho/css/tokens.css`:
 
 ```css
 /* Dark mode colors - Reserved for future implementation */
@@ -619,7 +619,7 @@ All color combinations tested at 200% browser zoom:
 
 ## References
 
-- **Design Tokens**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+- **Design Tokens**: `/webroot/themes/custom/saho/css/tokens.css`
 - **Bootstrap Overrides**: `/webroot/themes/custom/saho/src/scss/_bootswatch.scss`
 - **Card Component**: `/webroot/themes/custom/saho/components/content/saho-card/`
 - **WCAG 2.1**: https://www.w3.org/WAI/WCAG21/quickref/

@@ -48,7 +48,7 @@ own - a theme maintainer drops the three pieces in when ready.
 
    Then rebuild theme CSS (`cd themes/custom/saho && npm run production`) and
    commit `dist/` (no Node on prod). The partial only consumes tokens already
-   defined in `base/_variables.scss` and `base/_open-record-scale.scss`
+   defined in the theme's `css/tokens.css`
    (`--space-*`, `--bw-hair`, `--bw-accent`, `--type-article`, `--surface-card`,
    `--border-default`, `--text-*`, `--font-mono`, `--font-serif`, `--ls-*`,
    `--fw-semibold`, `--t-fast`, `--accent`, `--saho-paper*`) - it introduces no

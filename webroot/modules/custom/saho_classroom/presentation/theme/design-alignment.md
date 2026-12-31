@@ -13,7 +13,7 @@ All alignment lives in one new, additive file:
 Loaded **after** the engine CSS, it re-points the deck onto the Open Record
 palette and typography. It is self-contained: no `@import`, no `url()`, no
 external fonts. Font family names match the fonts the theme already loads
-(`base/_fonts.scss`); standalone `file://` decks fall back to system fonts and
+(`css/tokens.css`); standalone `file://` decks fall back to system fonts and
 still make zero network requests.
 
 The change lands in two tiers:
@@ -29,9 +29,9 @@ The change lands in two tiers:
   These are listed rule-by-rule below.
 
 Source tokens referenced (theme):
-`base/_variables.scss` (`--saho-oxblood`, `--saho-ink*`, `--saho-paper*`,
+`css/tokens.css` (`--saho-oxblood`, `--saho-ink*`, `--saho-paper*`,
 `--saho-rule`, `--font-serif|sans|mono`, `--focus-ring`, `--bw-*`),
-`base/_open-record-scale.scss` (`--fs-*`, `--space-*`, `--lh-*`, `--shadow-*`),
+`css/tokens.css` (`--fs-*`, `--space-*`, `--lh-*`, `--shadow-*`),
 `base/_open-record.scss` (focus ring + register conventions).
 
 ---

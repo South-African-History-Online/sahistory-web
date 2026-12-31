@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Status messages. Core's version, plus the classes that Drupal's own message
+ * script uses, so both look the same.
+ *
+ * Available variables:
+ * - message_list: Messages, grouped by type.
+ * - status_headings: Label for each type.
+ * - attributes: HTML attributes for each group.
+ */
+#}
+<div data-drupal-messages>
+  {% for type, messages in message_list %}
+    <div class="messages messages--{{ type }}" role="{{ type in ['error', 'warning'] ? 'alert' : 'status' }}" aria-label="{{ status_headings[type] }}"{{ attributes|without('role', 'aria-label', 'class') }}>
+      {% if status_headings[type] %}
+        <h2 class="visually-hidden">{{ status_headings[type] }}</h2>
+      {% endif %}
+      <ul class="messages__list">
+        {% for message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,258 @@
+/**
+ * Element defaults and page frame of the shop.
+ *
+ * Follows docs/design-system/tokens/base.css and the artboards in
+ * docs/design-system/shop/. Everything else belongs in a component.
+ */
+
+/* The main site does not use this face, so it is not in saho/tokens. */
+@font-face {
+  font-family: "Libre Caslon Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../saho/fonts/libre-caslon/LibreCaslonDisplay-Regular.woff2") format("woff2");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tight);
+  text-wrap: balance;
+}
+
+h1 {
+  font-family: var(--font-masthead);
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-display);
+}
+
+h2 {
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+p {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  text-wrap: pretty;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+a {
+  color: var(--link-rest);
+  text-underline-offset: 0.14em;
+}
+
+a:hover {
+  color: var(--link-hover);
+  text-decoration-thickness: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: var(--bw-rule) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--saho-oxblood-16);
+}
+
+.saho-meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--ls-meta);
+  text-transform: uppercase;
+}
+
+/* Skip link, hidden until it has focus. */
+.visually-hidden.focusable:focus {
+  /* Core sets position: static !important here, which would push the page down. */
+  position: fixed !important;
+  z-index: var(--z-header);
+  top: 0;
+  left: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+}
+
+/* Page frame. */
+.store-page {
+  display: flex;
+  box-sizing: content-box;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--container-standard);
+  margin: 0 auto;
+  padding: var(--space-5) var(--gutter-page) var(--space-8);
+}
+
+.store-page:focus {
+  outline: none;
+}
+
+/* Forms: fields and buttons that Drupal renders. */
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+  font-weight: var(--fw-semibold);
+}
+
+:is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="hidden"], [type="file"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: var(--bw-hair) solid var(--border-strong);
+  border-radius: 0;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+textarea {
+  padding-block: 12px;
+}
+
+input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+:is(input, select, textarea).error {
+  border: var(--bw-rule) solid var(--saho-danger);
+}
+
+.form-item {
+  margin: 0 0 var(--space-4);
+}
+
+.form-required::after {
+  color: var(--accent);
+  content: " *";
+}
+
+:is(.form-type-checkbox, .form-type-radio) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 44px;
+}
+
+:is(.form-type-checkbox, .form-type-radio) label {
+  flex: 1;
+  margin: 0;
+}
+
+:is(.form-type-checkbox, .form-type-radio) > :is(.description, .form-item--error-message) {
+  flex-basis: 100%;
+}
+
+.form-item--error-message {
+  margin-top: 6px;
+  color: var(--saho-danger);
+  font-size: 0.875rem;
+  font-weight: var(--fw-semibold);
+}
+
+.form-item .description {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 13px 24px;
+  border: var(--bw-hair) solid var(--accent);
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font: 600 0.9375rem/1.1 var(--font-sans);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--link-hover);
+  background: var(--link-hover);
+  color: var(--text-on-accent);
+}
+
+/* Messages. */
+.messages {
+  padding: var(--space-3) var(--space-4);
+  border: var(--bw-hair) solid var(--border-default);
+  border-top: var(--bw-rule) solid var(--saho-success);
+  background: var(--surface-card);
+}
+
+.messages--warning {
+  border-top-color: var(--saho-warning);
+}
+
+.messages--error {
+  border-top-color: var(--saho-danger);
+}
+
+.messages__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
