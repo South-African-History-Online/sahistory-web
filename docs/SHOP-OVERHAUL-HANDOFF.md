@@ -9,15 +9,16 @@ Updated 31 December 2026.
 **Done**
 
 - Step 0, the spike: components of `saho` render from another theme when `saho` is installed but not the default.
-- PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Open as a draft.
+- PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Draft #789.
+- PR 2, chrome: header, footer, Basket wording through the `saho_commerce` module (#790). Open as a draft.
 
 **In progress**
 
-- PR 2, chrome.
+- PR 3, publication and catalogue. It brings the shared button in line with the design system, because "Add to basket" needs it. That also changes the 404 and FAQ buttons of the main site. Also fix there: catalogue buttons overlap at 390.
 
 **Next**
 
-- PR 3, publication and catalogue. It brings the shared button in line with the design system, because "Add to basket" needs it. That also changes the 404 and FAQ buttons of the main site. Also fix there: catalogue buttons overlap at 390.
+- PR 4, support chooser.
 - With the basket page: its table scrolls sideways at 390, and lines show no book title.
 
 **Open questions**
@@ -25,6 +26,8 @@ Updated 31 December 2026.
 - The plans for recurring billing and for gifts as orders need approval before any payment code.
 - PayFast takes only cards for recurring payments, but the membership checkout mock-up says "by card or instant EFT".
 - The yearly tiers include a book, but the membership checkout mock-up asks for no address.
+- The mock-up footer links to a Delivery page. It does not exist yet, so the link is left out.
+- The shop's contact form and site address in configuration are the placeholder `admin@example.com`.
 
 **Good to know**
 

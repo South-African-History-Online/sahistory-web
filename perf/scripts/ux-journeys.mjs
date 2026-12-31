@@ -326,7 +326,7 @@ const journeys = {
       await link.click();
       await page.waitForTimeout(1500);
       await shoot(page, 'j8-04-shop-product--desktop');
-      await clickFirst(page, ['button:has-text("Add to cart")', 'input[value="Add to cart"]'], 'add to cart');
+      await clickFirst(page, ['button:has-text("Add to basket")', 'input[value="Add to basket"]'], 'add to cart');
       await page.waitForTimeout(2000);
       await shoot(page, 'j8-05-shop-cart--desktop');
     });
