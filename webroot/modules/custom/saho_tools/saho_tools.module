@@ -11,7 +11,11 @@ use Drupal\Core\Cache\Cache;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\Core\Entity\FieldableEntityInterface;
+use Drupal\search_api\Plugin\views\query\SearchApiQuery;
 use Drupal\search_api\Query\QueryInterface as SearchApiQueryInterface;
+use Drupal\search_api\SearchApiException;
+use Drupal\views\Plugin\views\query\QueryPluginBase;
+use Drupal\views\ViewExecutable;
 use Solarium\Core\Query\QueryInterface as SolariumQueryInterface;
 use Solarium\QueryType\Select\Query\Query as SolrSelectQuery;
 use Drupal\saho_tools\SearchDescription;
@@ -745,6 +749,40 @@ function saho_tools_search_api_solr_query_alter(SolariumQueryInterface $solarium
     $spellcheck->setMaxCollations(3);
     $spellcheck->setMaxCollationTries(10);
     $spellcheck->setOnlyMorePopular(FALSE);
+  }
+}
+
+/**
+ * Implements hook_views_query_alter().
+ *
+ * The search pages match whole words. Only when the words are not found at all
+ * do they allow for a typing mistake: matching loosely every time turned "ANC"
+ * into "and" and put unrelated people at the top.
+ */
+function saho_tools_views_query_alter(ViewExecutable $view, QueryPluginBase $query) {
+  if (!in_array($view->id(), ['saho_global_search', 'saho_archive_search'], TRUE) || !$query instanceof SearchApiQuery) {
+    return;
+  }
+  $search = $query->getSearchApiQuery();
+  if (!$search || !is_string($search->getOriginalKeys()) || trim($search->getOriginalKeys()) === '') {
+    return;
+  }
+
+  try {
+    $exact = $search->getIndex()->query()
+      ->setParseMode($search->getParseMode())
+      ->keys($search->getOriginalKeys())
+      ->setFulltextFields($search->getFulltextFields())
+      ->range(0, 0)
+      ->execute();
+  }
+  catch (SearchApiException) {
+    return;
+  }
+
+  if (!$exact->getResultCount()) {
+    $search->setParseMode(\Drupal::service('plugin.manager.search_api.parse_mode')->createInstance('fuzzy_terms'));
+    $search->keys($search->getOriginalKeys());
   }
 }
 
