@@ -1,0 +1,39 @@
+{#
+/**
+ * @file
+ * Catalogue: title, search with categories, books, pages.
+ *
+ * Available variables besides those of views-view.html.twig:
+ * - search: What the visitor searched for.
+ * - scopes: Links to each category (label, href, active).
+ * - total: Number of books found.
+ */
+#}
+<div{{ attributes.addClass('store-catalogue') }}>
+  <div class="store-intro">
+    <h1>{{ 'Books'|t }}</h1>
+    <p>{{ 'Histories, memoirs, poetry and photography from South African History Online.'|t }}</p>
+  </div>
+  {{ include('saho:saho-search-field', {
+    placeholder: 'Search title or author'|t,
+    action: path('view.publications_search.page_1'),
+    input_name: 'search',
+    input_id: 'book-search',
+    value: search,
+    size: 'md',
+    scope_links: scopes,
+    hidden: category ? { category: category } : {},
+  }, with_context = false) }}
+  {% if search %}
+    <p class="store-results" role="status">{% trans %}{{ total }} book found for "{{ search }}"{% plural total %}{{ total }} books found for "{{ search }}"{% endtrans %}</p>
+  {% endif %}
+  {% if rows %}
+    {{ rows }}
+  {% else %}
+    <div class="store-empty">
+      <p>{{ 'No books match your search.'|t }}</p>
+      <p><a href="{{ path('view.publications_search.page_1') }}">{{ 'Show all books'|t }}</a></p>
+    </div>
+  {% endif %}
+  {{ pager }}
+</div>

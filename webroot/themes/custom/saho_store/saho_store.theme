@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * @file
+ * Prepares data for the templates of the SAHO shop.
+ */
+
+use Drupal\commerce_product\Entity\ProductInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Url;
+use Drupal\options\OptionsAllowedValuesInterface;
+use Drupal\taxonomy\TermInterface;
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_product.
+ */
+function saho_store_preprocess_commerce_product(array &$variables): void {
+  $product = $variables['product_entity'];
+  if ($product->bundle() !== 'publication') {
+    return;
+  }
+  $text = static fn(string $field): string => trim((string) $product->get($field)->value);
+  $choice = static function (string $field) use ($product, $text): string {
+    $options = \Drupal::service(OptionsAllowedValuesInterface::class)->getAllowedValues($product->getFieldDefinition($field)->getFieldStorageDefinition(), $product);
+    return (string) ($options[$text($field)] ?? '');
+  };
+  // Label, value and address. Rows without a value are left out.
+  $rows = static fn(array $rows): array => array_values(array_map(
+    static fn(array $row): array => array_filter([
+      'label' => (string) $row[0],
+      'value' => $row[1],
+      'href' => $row[2] ?? '',
+    ]),
+    array_filter($rows, static fn(array $row): bool => $row[1] !== ''),
+  ));
+
+  $variation = $product->getDefaultVariation();
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+  $visible_term = static function (string $field) use ($product, $cache): ?TermInterface {
+    $term = $product->get($field)->entity;
+    if (!$term instanceof TermInterface) {
+      return NULL;
+    }
+    $access = $term->access('view', NULL, TRUE);
+    $cache->addCacheableDependency($term)->addCacheableDependency($access);
+    return $access->isAllowed() ? $term : NULL;
+  };
+  $category = $visible_term('field_category');
+  $publisher = $visible_term('field_publisher');
+  $cache->applyTo($variables);
+  $date = $product->get('field_publication_date')->date;
+  $category_link = $category ? _saho_store_books_url($category->id()) : '';
+
+  $variables['book'] = [
+    'url' => $product->toUrl()->toString(),
+    'title' => $product->label(),
+    'subtitle' => $text('field_subtitle'),
+    'author' => $text('field_author'),
+    'editor' => $text('field_editor'),
+    'category' => $category?->label() ?? '',
+    'category_url' => $category_link,
+    'sku' => $variation?->getSku() ?? '',
+    'price' => $variation?->getPrice(),
+    'cover' => _saho_store_cover($product, $variables['elements']['#view_mode'] === 'full'),
+    'facts' => $rows([
+      [t('Author'), $text('field_author')],
+      [t('Editor'), $text('field_editor')],
+      [t('Category'), $category?->label() ?? ''],
+    ]),
+    'details' => $rows([
+      [t('ISBN'), $text('field_isbn')],
+      [t('Publisher'), $publisher?->label() ?? ''],
+      [t('Year'), $text('field_year') ?: ($date?->format('Y') ?? '')],
+      [t('Pages'), $text('field_pages')],
+      [t('Format'), $choice('field_format')],
+      [t('Language'), $choice('field_language')],
+      [t('Category'), $category?->label() ?? '', $category_link],
+    ]),
+  ];
+}
+
+/**
+ * Builds the cover of a book, or nothing when it has none.
+ */
+function _saho_store_cover(ProductInterface $product, bool $main): array {
+  $image = $product->get('field_images')->first();
+  if (!$image?->entity) {
+    return [];
+  }
+  return [
+    '#theme' => 'image_style',
+    '#style_name' => 'book_cover',
+    '#uri' => $image->entity->getFileUri(),
+    '#width' => $image->width,
+    '#height' => $image->height,
+    // The title stands next to the cover, so the picture adds nothing to read.
+    '#alt' => '',
+    '#attributes' => $main ? ['fetchpriority' => 'high'] : ['loading' => 'lazy'],
+  ];
+}
+
+/**
+ * Address of the catalogue, for one category or for all.
+ */
+function _saho_store_books_url(int|string|null $category = NULL, string $search = ''): string {
+  return Url::fromRoute('view.publications_search.page_1', [], [
+    'query' => array_filter(['search' => $search, 'category' => $category]),
+  ])->toString();
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for views_view__publications_search.
+ */
+function saho_store_preprocess_views_view__publications_search(array &$variables): void {
+  $input = $variables['view']->getExposedInput();
+  $search = is_string($input['search'] ?? NULL) ? trim($input['search']) : '';
+  $current = is_scalar($input['category'] ?? NULL) ? (string) $input['category'] : '';
+
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $used = $entity_type_manager->getStorage('commerce_product')->getAggregateQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->exists('field_category')
+    ->groupBy('field_category')
+    ->execute();
+  $terms = $entity_type_manager->getStorage('taxonomy_term')->loadMultiple(array_column($used, 'field_category_target_id'));
+  $terms = array_filter($terms, static fn(TermInterface $term): bool => $term->access('view'));
+  uasort($terms, static fn(TermInterface $a, TermInterface $b): int => strnatcasecmp($a->label(), $b->label()));
+
+  $scopes = [
+    [
+      'label' => (string) t('All'),
+      'href' => _saho_store_books_url(NULL, $search),
+      'active' => !isset($terms[$current]),
+    ],
+  ];
+  foreach ($terms as $id => $term) {
+    $scopes[] = [
+      'label' => $term->label(),
+      'href' => _saho_store_books_url($id, $search),
+      'active' => (string) $id === $current,
+    ];
+  }
+  $variables['scopes'] = $scopes;
+  $variables['search'] = $search;
+  $variables['category'] = isset($terms[$current]) ? $current : '';
+  $variables['total'] = (int) $variables['view']->total_rows;
+  $variables['#cache']['tags'][] = 'commerce_product_list';
+  $variables['#cache']['tags'][] = 'taxonomy_term_list';
+  $variables['#cache']['contexts'][] = 'url.query_args';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for pager.
+ */
+function saho_store_preprocess_pager(array &$variables): void {
+  $element = $variables['pager']['#element'];
+  $variables['total_pages'] = \Drupal::service('pager.manager')->getPager($element)?->getTotalPages() ?? 0;
+}

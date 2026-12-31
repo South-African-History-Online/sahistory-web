@@ -11,18 +11,20 @@ Updated 31 December 2026.
 - Step 0, the spike: components of `saho` render from another theme when `saho` is installed but not the default.
 - PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Draft #789.
 - PR 2, chrome: header, footer, Basket wording through the `saho_commerce` module (#790). Open as a draft.
+- PR 3, publication and catalogue: book page, catalogue with search and categories, prices written as R500 (#792). Open as a draft.
 
 **In progress**
 
-- PR 3, publication and catalogue. It brings the shared button in line with the design system, because "Add to basket" needs it. That also changes the 404 and FAQ buttons of the main site. Also fix there: catalogue buttons overlap at 390.
+- PR 4, support chooser.
 
 **Next**
 
-- PR 4, support chooser.
+- Home, basket and checkout.
 - With the basket page: its table scrolls sideways at 390, and lines show no book title.
 
 **Open questions**
 
+- Content to complete in the shop: some books have no cover, a few covers point to files that are missing, and ISBN, publisher, year and pages are empty almost everywhere.
 - The plans for recurring billing and for gifts as orders need approval before any payment code.
 - PayFast takes only cards for recurring payments, but the membership checkout mock-up says "by card or instant EFT".
 - The yearly tiers include a book, but the membership checkout mock-up asks for no address.
@@ -31,6 +33,9 @@ Updated 31 December 2026.
 
 **Good to know**
 
+- The catalogue searches title and author through the index `products`. A change to its fields empties the index, so `scripts/deploy-shop.sh` fills it again after the import.
+- The delivery prices on the book page are written in the template. They must follow the shipping methods.
+- The large and quiet buttons follow the design system. The medium button of the main site did not change.
 - The new theme ships dark. `config/shop/system.theme.yml` keeps `saho_shop` as the default until every page has been rebuilt, so the early pull requests can be merged without changing the live shop. The checkout pull request switches it.
 - To see the new theme locally after a config import: `ddev drush --uri=https://shop.ddev.site config:set system.theme default saho_store -y`, then `cr`.
 - When a theme is installed by a config import, Drupal disables its blocks and moves them to the first region in that same run. A second import repairs it. `scripts/deploy-shop.sh` already runs `drush deploy` twice; do not reduce that to one.
