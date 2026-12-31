@@ -225,6 +225,8 @@ class SupportForm extends FormBase {
       }
     }
     $this->cartManager->addOrderItem($cart, $line);
+    // The checkout shows the membership, so nobody needs to hear of the basket.
+    $this->messenger()->deleteByType('status');
     $form_state->setRedirect('commerce_checkout.form', ['commerce_order' => $cart->id()]);
   }
 

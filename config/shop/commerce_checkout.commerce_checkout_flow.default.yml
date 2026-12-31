@@ -21,6 +21,7 @@ configuration:
       allow_guest_checkout: true
       allow_registration: false
     contact_information:
+      display_label: 'Your email'
       step: order_information
       weight: 1
       double_entry: false
@@ -28,11 +29,16 @@ configuration:
       step: _disabled
       weight: 2
     shipping_information:
+      display_label: Delivery
       step: order_information
       weight: 3
-      auto_recalculate: true
+      auto_recalculate: false
       require_shipping_profile: true
+    membership_address:
+      step: order_information
+      weight: 3
     payment_information:
+      display_label: Payment
       step: order_information
       weight: 4
     review:
@@ -42,7 +48,7 @@ configuration:
       step: complete
       weight: 3
       message:
-        value: "<h2>Thank you for your support!</h2>\r\n<p>Your order number is [commerce_order:order_number].</p>\r\n<p>You will receive a confirmation email at [commerce_order:mail] shortly.</p>"
+        value: "<p>Your order number is [commerce_order:order_number].</p>\r\n<p>You will receive a confirmation email at [commerce_order:mail] shortly.</p>"
         format: basic_html
       display_pane_summaries: false
     order_summary:

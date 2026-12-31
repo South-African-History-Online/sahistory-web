@@ -1,0 +1,50 @@
+{#
+/**
+ * @file
+ * The checkout.
+ *
+ * Available variables:
+ * - form: The form of the current step.
+ * - step: Name of the current step.
+ * - has_review: FALSE for an order without delivery, which has no review.
+ * - order: Title, lines and totals of the order.
+ */
+#}
+{% if step in ['order_information', 'review'] %}
+  <ol class="store-steps" aria-label="{{ 'Checkout steps'|t }}">
+    <li{% if step == 'order_information' %} aria-current="step"{% endif %}>{{ 'Details'|t }}</li>
+    {% if has_review %}<li{% if step == 'review' %} aria-current="step"{% endif %}>{{ 'Review'|t }}</li>{% endif %}
+    <li>{{ 'Pay on PayFast'|t }}</li>
+  </ol>
+{% endif %}
+{# The Enter key uses the first button of a form. #}
+{% if form.actions.next %}<button type="submit" name="op" value="{{ form.actions.next['#value'] }}" hidden></button>{% endif %}
+<div class="store-checkout">
+  <div class="store-checkout__main">
+    {{ form.contact_information }}
+    {{ form.shipping_information }}
+    {{ form|without('sidebar', 'actions', 'contact_information', 'shipping_information') }}
+  </div>
+  {% if order and step != 'complete' %}
+    <aside aria-label="{{ 'Order summary'|t }}">
+      <div class="store-checkout__order">
+        <h2>{{ order.title }}</h2>
+        <dl class="store-totals">
+          {% for line in order.lines %}
+            <div><dt>{{ line.title }}{% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}</dt><dd>{{ line.price|commerce_price_format }}</dd></div>
+          {% endfor %}
+          {% for adjustment in order.totals.adjustments %}
+            <div><dt>{{ adjustment.type == 'shipping' ? 'Delivery'|t : adjustment.label }}</dt><dd>{{ adjustment.amount.isZero ? 'Free'|t : adjustment.amount|commerce_price_format }}</dd></div>
+          {% endfor %}
+          <div class="store-totals__total"><dt>{{ has_review ? 'Total'|t : 'Total today'|t }}</dt><dd>{{ order.totals.total|commerce_price_format }}</dd></div>
+        </dl>
+      </div>
+      {{ form.actions }}
+      {% if not has_review and not form.membership_address %}<p class="store-checkout__note">{{ 'No delivery details are needed for a membership or a gift.'|t }}</p>{% endif %}
+      <p class="store-checkout__note">{{ has_review ? 'Nothing is charged until you confirm on PayFast.'|t : "You pay on PayFast's page and come back here afterwards."|t }}</p>
+      {% if form.sidebar.coupon_redemption %}
+        <details><summary>{{ 'I have a coupon code'|t }}</summary>{{ form.sidebar.coupon_redemption }}</details>
+      {% endif %}
+    </aside>
+  {% endif %}
+</div>

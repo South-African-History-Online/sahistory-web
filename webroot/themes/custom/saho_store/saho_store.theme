@@ -5,13 +5,15 @@
  * Prepares data for the templates of the SAHO shop.
  */
 
+use Drupal\Component\Render\FormattableMarkup;
+use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
 use Drupal\commerce_product\Entity\ProductInterface;
-use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\options\OptionsAllowedValuesInterface;
+use Drupal\saho_commerce\Checkout\Membership;
 use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\taxonomy\TermInterface;
 use Drupal\views\ViewExecutable;
@@ -40,7 +42,7 @@ function saho_store_form_alter(array &$form, FormStateInterface $form_state, str
     $form['edit_quantity'][$index]['#title'] = t('Quantity of @title', $name);
     $form['edit_quantity'][$index]['#min'] = 1;
     // One membership is enough.
-    $form['edit_quantity'][$index]['#access'] = !_saho_store_is_membership($item);
+    $form['edit_quantity'][$index]['#access'] = !Membership::isMembership($item);
     $form['remove_button'][$index]['#attributes']['aria-label'] = t('Remove @title', $name);
   }
 }
@@ -59,7 +61,7 @@ function saho_store_preprocess_store_basket(array &$variables): void {
     $item = $row->_relationship_entities['order_items'];
     $product = $item->getPurchasedEntity()?->getProduct();
     $book = $product?->bundle() === 'publication';
-    $kind = _saho_store_is_membership($item) ? 'membership' : 'books';
+    $kind = Membership::isMembership($item) ? 'membership' : 'books';
     $sums[$kind] = isset($sums[$kind]) ? $sums[$kind]->add($item->getTotalPrice()) : $item->getTotalPrice();
     $lines[] = [
       'title' => $item->label(),
@@ -78,11 +80,33 @@ function saho_store_preprocess_store_basket(array &$variables): void {
 }
 
 /**
- * Tells whether an order line is a Champion membership.
+ * Implements hook_preprocess_HOOK() for commerce_checkout_form.
  */
-function _saho_store_is_membership(OrderItemInterface $item): bool {
-  $entity = $item->getPurchasedEntity();
-  return $entity instanceof ProductVariationInterface && in_array($entity->getSku(), SupportForm::MEMBERSHIPS, TRUE);
+function saho_store_preprocess_commerce_checkout_form(array &$variables): void {
+  $order = \Drupal::routeMatch()->getParameter('commerce_order');
+  if (!$order instanceof OrderInterface) {
+    return;
+  }
+  // The form may have saved a newer copy, with another delivery method.
+  $order = \Drupal::entityTypeManager()->getStorage('commerce_order')->load($order->id());
+  $variables['step'] = $variables['form']['#step_id'] ?? '';
+  // Each part of the page gets a heading.
+  $form = &$variables['form'];
+  foreach (['contact_information', 'shipping_information', 'membership_address', 'payment'] as $part) {
+    if (isset($form[$part]['#title'])) {
+      $form[$part]['#title'] = new FormattableMarkup('<h2>@title</h2>', ['@title' => $form[$part]['#title']]);
+    }
+  }
+  $variables['has_review'] = Membership::hasDelivery($order);
+  $variables['order'] = [
+    'title' => $variables['has_review'] ? t('Your order') : t('Your membership'),
+    'lines' => array_map(static fn(OrderItemInterface $item): array => [
+      'title' => $item->label(),
+      'quantity' => (int) $item->getQuantity(),
+      'price' => $item->getTotalPrice(),
+    ], $order->getItems()),
+    'totals' => \Drupal::service('commerce_order.order_total_summary')->buildTotals($order),
+  ];
 }
 
 /**

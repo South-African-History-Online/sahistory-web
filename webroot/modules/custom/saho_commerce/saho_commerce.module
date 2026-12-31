@@ -5,6 +5,15 @@
  * Hooks of the SAHO shop.
  */
 
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+use Drupal\commerce_cart\CartSessionInterface;
+use Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowInterface;
+use Drupal\saho_commerce\Checkout\CheckoutProfile;
+use Drupal\saho_commerce\Checkout\Delivery;
+use Drupal\saho_commerce\Checkout\Membership;
+use Drupal\saho_commerce\Checkout\ReviewDelivery;
+
 /**
  * Implements hook_theme().
  */
@@ -13,4 +22,89 @@ function saho_commerce_theme(): array {
     'saho_support_form' => ['render element' => 'form'],
     'saho_support_page' => ['variables' => ['form' => NULL]],
   ];
+}
+
+/**
+ * Implements hook_commerce_checkout_pane_info_alter().
+ */
+function saho_commerce_commerce_checkout_pane_info_alter(array &$panes): void {
+  $classes = [
+    'shipping_information' => Delivery::class,
+    'review' => ReviewDelivery::class,
+  ];
+  foreach (array_intersect_key($classes, $panes) as $id => $class) {
+    $panes[$id]['class'] = $class;
+  }
+}
+
+/**
+ * Implements hook_commerce_inline_form_info_alter().
+ */
+function saho_commerce_commerce_inline_form_info_alter(array &$definitions): void {
+  $definitions['customer_profile']['class'] = CheckoutProfile::class;
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $flow = $form_state->getFormObject();
+  if (!$flow instanceof CheckoutFlowInterface || !isset($form['#step_id'])) {
+    return;
+  }
+  $order = $flow->getOrder();
+  $membership = Membership::kind($order);
+  $details = $form['#step_id'] === 'order_information';
+  if (in_array($form['#step_id'], ['order_information', 'review'], TRUE)) {
+    $form['#title'] = t('Checkout');
+  }
+  if ($form['#step_id'] === 'complete') {
+    $form['#title'] = t('Thank you');
+    if ($order->getCustomerId() == 0) {
+      // The notification from PayFast completes the order outside the session
+      // of the guest, who could then open this page only once.
+      \Drupal::service('commerce_cart.cart_session')->addCartId($order->id(), CartSessionInterface::COMPLETED);
+    }
+    if (isset($form['completion_register']['pass'])) {
+      // Someone who has just paid needs no more than a name and a password.
+      $account = &$form['completion_register'];
+      $account['name']['#title'] = t('Name');
+      $account['name']['#required'] = TRUE;
+      $account['name']['#attributes']['autocomplete'] = 'username';
+      unset($account['name']['#description'], $account['pass']['#description']);
+      foreach (['user_picture', 'field_champion_testimonial', 'field_first_name', 'field_last_name'] as $field) {
+        $account[$field]['#access'] = FALSE;
+      }
+      $account['field_champion_wall_opt_in']['#access'] = (bool) $membership;
+    }
+  }
+  if (isset($form['contact_information']['email'])) {
+    $email = &$form['contact_information']['email'];
+    $email['#title'] = t('Email address');
+    $email['#attributes']['autocomplete'] = 'email';
+    $email['#description'] = $membership
+      ? t('For your receipt.')
+      : t('For your receipt. You do not need an account. Have one already? <a href=":url">Log in</a>', [
+        ':url' => Url::fromRoute('user.login', [], [
+          'query' => ['destination' => Url::fromRoute('commerce_checkout.form', ['commerce_order' => $order->id()])->toString()],
+        ])->toString(),
+      ]);
+  }
+  if ($details) {
+    $form['payment'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Payment'),
+      '#weight' => 50,
+      'text' => [
+        '#type' => 'html_tag',
+        '#tag' => 'p',
+        '#value' => $membership
+          ? t("PayFast, in rand, by card. You pay on PayFast's page and come back here afterwards.")
+          : t("PayFast, in rand, by card or instant EFT. You pay on PayFast's page and come back here afterwards."),
+      ],
+    ];
+  }
+  if (isset($form['actions']['next'])) {
+    $form['actions']['next']['#value'] = $details && Membership::hasDelivery($order) ? t('Review order') : t('Continue to PayFast');
+  }
 }

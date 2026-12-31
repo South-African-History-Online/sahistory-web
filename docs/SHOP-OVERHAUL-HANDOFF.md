@@ -15,28 +15,30 @@ Updated 31 December 2026.
 - PR 4, support chooser: /champion, /donate and the membership pages, with the email step at /donate/details (#794). Open as a draft.
 - Home page: three ways to give support, the newest books, the compact chooser (#796). Open as a draft.
 - Basket: lines, quantity, summary, empty state (#798). Open as a draft. The box for adding a gift waits for gifts as orders.
+- Checkout: delivery method first, only the fields that method needs, review, receipt (#800). Open as a draft. "Deliver to" comes first, which is an agreed change from the mock-up. First and last name stay two fields.
 
 **In progress**
 
-- Checkout.
+- Recurring billing. The membership checkout gets its texts about renewal, and the Wall of Champions choice, in that pull request.
 
 **Next**
 
-- The payment pull requests, after approval of the plan.
+- Gifts as orders, then the switch to the new theme. The decisions are made; see Decided.
 
 **Open questions**
 
 - Content to complete in the shop: some books have no cover, a few covers point to files that are missing, and ISBN, publisher, year and pages are empty almost everywhere.
-- The plans for recurring billing and for gifts as orders need approval before any payment code.
-- PayFast takes only cards for recurring payments, but the membership checkout mock-up says "by card or instant EFT".
-- The yearly tiers include a book, but the membership checkout mock-up asks for no address.
 - The mock-up footer links to a Delivery page. It does not exist yet, so the link is left out.
 - The shop's contact form and site address in configuration are the placeholder `admin@example.com`.
 
 - Whether the PayPal button offers a regular gift, as the chooser says, needs a check in the PayPal account.
 
+- Books without a weight count as 0 g, so the weight limits of the delivery methods never apply to them. The weights need to be filled in on the books.
+
 **Good to know**
 
+- The checkout recognises the delivery methods by the start of their names (`Delivery::KINDS`). A renamed method counts as a courier and asks for the full address.
+- Street, city and postal code are no longer required by the address field itself. The checkout requires them when the method needs them.
 - The membership texts say that a payment renews and can be cancelled from the account. That is true only with recurring billing, so the switch to the new theme must go live together with it or after it.
 - `/champion` on the main site leads to the shop. `/champion?give=once` leads to `/donate`.
 - The PayPal and Snapscan addresses are constants in `DonateForm`; `settings.php` can override them.
@@ -53,6 +55,11 @@ Updated 31 December 2026.
 
 ## Decided
 
+- The membership checkout says "PayFast, in rand, by card."
+- Yearly tiers include a book, so their checkout asks for a postal address. Delivery is not charged.
+- After a missed payment a membership runs for 14 more days, with emails when it is missed, before the end and at the end.
+- People who paid once before recurring billing keep the Champion role.
+- Hotfix #802 against main is separate from this stack. Restack after it is merged.
 - Champion memberships become really recurring, monthly and yearly, through PayFast.
 - The word is Basket, everywhere: header, buttons, page title, emails.
 - Container width is 1200 (`--container-standard`).
