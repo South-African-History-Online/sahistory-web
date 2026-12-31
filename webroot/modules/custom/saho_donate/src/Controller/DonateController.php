@@ -247,7 +247,7 @@ class DonateController extends ControllerBase {
    *
    * The allowlist is configurable via settings.php:
    *   $settings['payfast_valid_ips'] = ['1.2.3.4', '10.0.0.0/8'];
-   * Defaults to PayFast's published production and sandbox CIDR ranges.
+   * Defaults to the addresses PayFast sends notifications from.
    *
    * @param string $ip
    *   The client IP address to validate.
@@ -257,12 +257,15 @@ class DonateController extends ControllerBase {
    */
   private function isValidPayfastIp(string $ip): bool {
     $allowed = Settings::get('payfast_valid_ips', [
-      // PayFast production range.
+      // Published at https://developers.payfast.co.za/docs, "IP addresses".
       '197.97.145.144/28',
-      // PayFast sandbox range.
-      '196.33.227.224/27',
-      // Legacy PayFast IP.
-      '41.74.179.194',
+      '41.74.179.192/27',
+      '102.216.36.0/28',
+      '102.216.36.128/28',
+      '144.126.193.139',
+      // Not in that list, but in the DNS of w1w and w2w.payfast.co.za, and
+      // notifications do arrive from it.
+      '13.245.74.88',
     ]);
 
     foreach ($allowed as $range) {
