@@ -1,0 +1,19 @@
+{#
+/**
+ * @file SAHO Basket line SDC. props: title, href, note, price · slots: cover, quantity, remove
+ */
+#}
+<div{{ attributes.addClass('saho-line') }}>
+  {% if cover is not null %}<div class="saho-line__cover">{{ cover }}</div>{% endif %}
+  <div class="saho-line__text">
+    <div class="saho-line__row">
+      <h2 class="saho-line__title">{% if href %}<a href="{{ href }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</h2>
+      <span class="saho-line__price">{{ price }}</span>
+    </div>
+    {% if note %}<span class="saho-line__note">{{ note }}</span>{% endif %}
+    <div class="saho-line__row saho-line__row--controls">
+      {% if quantity %}<div class="saho-line__quantity">{{ quantity }}</div>{% endif %}
+      {{ remove }}
+    </div>
+  </div>
+</div>

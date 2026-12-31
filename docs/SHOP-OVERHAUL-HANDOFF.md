@@ -14,15 +14,15 @@ Updated 31 December 2026.
 - PR 3, publication and catalogue: book page, catalogue with search and categories, prices written as R500 (#792). Open as a draft.
 - PR 4, support chooser: /champion, /donate and the membership pages, with the email step at /donate/details (#794). Open as a draft.
 - Home page: three ways to give support, the newest books, the compact chooser (#796). Open as a draft.
+- Basket: lines, quantity, summary, empty state (#798). Open as a draft. The box for adding a gift waits for gifts as orders.
 
 **In progress**
 
-- Basket.
+- Checkout.
 
 **Next**
 
-- Checkout, then the payment pull requests after approval of the plan.
-- With the basket page: its table scrolls sideways at 390, and lines show no book title.
+- The payment pull requests, after approval of the plan.
 
 **Open questions**
 

@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * The basket.
+ *
+ * Available variables:
+ * - form: The form of the basket.
+ * - lines: Title, author, price, cover, quantity field and remove button.
+ * - sums: Price of the books and of the membership.
+ * - totals: Adjustments and total of the order.
+ * - delivery_chosen: TRUE when the buyer comes back from the checkout.
+ */
+#}
+{# The Enter key uses the first button of a form. That must not be "Remove". #}
+<button type="submit" name="op" value="{{ form.actions.submit['#value'] }}" hidden></button>
+<div class="store-basket-page">
+  <div class="store-basket-page__lines">
+    {% for line in lines %}
+      {{ include('saho:saho-basket-line', line|merge({ price: line.price|commerce_price_format }), with_context = false) }}
+    {% endfor %}
+    {{ form.actions.submit }}
+  </div>
+  <aside aria-label="{{ 'Order summary'|t }}">
+    <dl class="store-totals">
+      {% if sums.books %}<div><dt>{{ 'Books'|t }}</dt><dd>{{ sums.books|commerce_price_format }}</dd></div>{% endif %}
+      {% if sums.membership %}<div><dt>{{ 'Membership'|t }}</dt><dd>{{ sums.membership|commerce_price_format }}</dd></div>{% endif %}
+      {% for adjustment in totals.adjustments %}
+        <div><dt>{{ adjustment.label }}</dt><dd>{{ adjustment.amount|commerce_price_format }}</dd></div>
+      {% endfor %}
+      {% set before_delivery = sums.books and not delivery_chosen %}
+      {% if before_delivery %}<div><dt>{{ 'Delivery'|t }}</dt><dd>{{ 'Chosen at checkout'|t }}</dd></div>{% endif %}
+      <div class="store-totals__total"><dt>{{ before_delivery ? 'Total before delivery'|t : 'Total'|t }}</dt><dd>{{ totals.total|commerce_price_format }}</dd></div>
+    </dl>
+    {{ form.actions|without('submit') }}
+    <p class="store-basket-page__note">
+      {% if sums.books %}{{ 'Delivery in South Africa from R59.95. Collecting in Cape Town costs nothing.'|t }}{% endif %}
+      {{ 'You do not need an account.'|t }}
+    </p>
+    <a class="store-basket-page__more" href="{{ path('view.publications_search.page_1') }}">{{ 'Keep browsing books'|t }}</a>
+  </aside>
+</div>
+{{ form|without('output', 'footer', 'actions', 'edit_quantity', 'remove_button') }}
