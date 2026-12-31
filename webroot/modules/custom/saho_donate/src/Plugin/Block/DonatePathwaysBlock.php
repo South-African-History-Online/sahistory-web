@@ -23,7 +23,7 @@ class DonatePathwaysBlock extends BlockBase {
     return [
       '#theme' => 'saho_donate_pathways_block',
       '#champion_url' => Settings::get('saho_champion_url', 'https://shop.sahistory.org.za/champion'),
-      '#snapscan_url' => Settings::get('saho_snapscan_url', 'https://pos.snapscan.io/qr/SAHO'),
+      '#snapscan_url' => Settings::get('saho_snapscan_url', 'https://pos.snapscan.io/qr/WCSC5020'),
       // Default ships with the module so the QR renders even when no public
       // file has been uploaded. Operators can override via settings.php with
       // `$settings['saho_snapscan_qr_image'] = '/sites/default/files/...';`.
