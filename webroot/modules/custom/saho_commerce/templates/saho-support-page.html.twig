@@ -1,0 +1,28 @@
+{#
+/**
+ * @file
+ * Page around the support chooser.
+ *
+ * Available variables:
+ * - form: The chooser.
+ */
+#}
+{% set notes = [
+  { label: 'Cancelling'|t|render, value: 'At any time, from your account. No reason is needed.'|t|render },
+  { label: 'The Wall'|t|render, value: 'Champions can have their name on the Wall of Champions. It is your choice.'|t|render },
+  { label: 'Receipts'|t|render, value: 'By email, for every payment.'|t|render },
+  { label: 'Tax'|t|render, value: 'Questions about tax deductibility go to info@sahistory.org.za.'|t|render },
+  { label: 'SAHO'|t|render, value: 'South African History Online, NPO 037-117-NPO.'|t|render },
+] %}
+<div{{ attributes.addClass('store-support') }}>
+  <div class="store-intro">
+    <h1>{{ 'Support SAHO'|t }}</h1>
+    <p>{{ 'The archive is free to read and is paid for by its readers. Choose how you want to give, then how you want to pay.'|t }}</p>
+  </div>
+  <div class="store-support__columns">
+    {{ form }}
+    <aside aria-label="{{ 'Good to know'|t }}">
+      {{ include('saho:saho-metadata-block', { title: 'Good to know'|t|render, items: notes }, with_context = false) }}
+    </aside>
+  </div>
+</div>

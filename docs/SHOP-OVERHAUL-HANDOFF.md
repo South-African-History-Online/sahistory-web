@@ -13,13 +13,15 @@ Updated 31 December 2026.
 - PR 2, chrome: header, footer, Basket wording through the `saho_commerce` module (#790). Open as a draft.
 - PR 3, publication and catalogue: book page, catalogue with search and categories, prices written as R500 (#792). Open as a draft.
 
+- PR 4, support chooser: /champion, /donate and the membership pages, with the email step at /donate/details (#794). Open as a draft.
+
 **In progress**
 
-- PR 4, support chooser.
+- Home page.
 
 **Next**
 
-- Home, basket and checkout.
+- Basket and checkout.
 - With the basket page: its table scrolls sideways at 390, and lines show no book title.
 
 **Open questions**
@@ -31,7 +33,14 @@ Updated 31 December 2026.
 - The mock-up footer links to a Delivery page. It does not exist yet, so the link is left out.
 - The shop's contact form and site address in configuration are the placeholder `admin@example.com`.
 
+- Whether the PayPal button offers a regular gift, as the chooser says, needs a check in the PayPal account.
+
 **Good to know**
+
+- The membership texts say that a payment renews and can be cancelled from the account. That is true only with recurring billing, so the switch to the new theme must go live together with it or after it.
+- `/champion` on the main site leads to the shop. `/champion?give=once` leads to `/donate`.
+- The PayPal and Snapscan addresses are constants in `DonateForm`; `settings.php` can override them.
+- Remove with the old theme: in `DonateController::page()`, the form and the pathways block, which the new theme does not use.
 
 - The catalogue searches title and author through the index `products`. A change to its fields empties the index, so `scripts/deploy-shop.sh` fills it again after the import.
 - The delivery prices on the book page are written in the template. They must follow the shipping methods.

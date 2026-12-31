@@ -103,6 +103,30 @@ class DonateController extends ControllerBase {
   }
 
   /**
+   * Asks for the email address, after the amount was chosen on /donate.
+   *
+   * @return array|\Symfony\Component\HttpFoundation\RedirectResponse
+   *   Render array, or a redirect when there is no valid amount or no shop.
+   */
+  public function details(): array|RedirectResponse {
+    $amount = filter_var(
+      $this->requestStack->getCurrentRequest()->query->all()['amount'] ?? NULL,
+      FILTER_VALIDATE_INT,
+      ['options' => ['min_range' => DonateForm::MINIMUM, 'max_range' => DonateForm::MAXIMUM]],
+    );
+    // On the main site the first page leads to the shop.
+    if ($amount === FALSE || !$this->moduleHandler()->moduleExists('commerce')) {
+      return $this->redirect('saho_donate.form');
+    }
+    return [
+      '#theme' => 'saho_donate_details',
+      '#form' => $this->formBuilder()->getForm(DonateForm::class, $amount),
+      '#amount' => $amount,
+      '#cache' => ['contexts' => ['url.query_args:amount']],
+    ];
+  }
+
+  /**
    * Renders an auto-submitting hidden form that POSTs to PayFast.
    *
    * @return array|\Symfony\Component\HttpFoundation\Response

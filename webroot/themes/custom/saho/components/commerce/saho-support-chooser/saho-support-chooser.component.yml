@@ -1,0 +1,32 @@
+'$schema': 'https://git.drupalcode.org/project/drupal/-/raw/11.0.x/core/modules/sdc/src/metadata.schema.json'
+name: 'Support chooser'
+status: stable
+group: 'SAHO Commerce'
+description: 'How do you want to give, how much, how do you want to pay. The parts that do not fit the choice are hidden with CSS from the radio buttons "give" (monthly, yearly, once) and "pay" (payfast, paypal, snapscan).'
+props:
+  type: object
+  required: [paypal_url, snapscan_url, snapscan_qr]
+  properties:
+    monthly_price: { type: string, title: 'Monthly price, formatted' }
+    paypal_url: { type: string, title: 'PayPal address' }
+    snapscan_url: { type: string, title: 'Snapscan address' }
+    snapscan_qr: { type: string, title: 'Address of the Snapscan code' }
+slots:
+  give:
+    title: 'Option rows: how to give'
+  tiers:
+    title: 'Option rows: yearly amounts'
+  amounts:
+    title: 'Radio buttons with labels: amounts for a single gift'
+  other:
+    title: 'Number field for another amount'
+  payfast:
+    title: 'Option row: PayFast'
+  pay_once:
+    title: 'Option rows: ways to pay for a single gift only'
+  submit:
+    title: 'Continue button'
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once

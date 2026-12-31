@@ -13,6 +13,18 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class DonateForm extends FormBase {
 
   /**
+   * Smallest and largest gift, in rand.
+   */
+  public const MINIMUM = 10;
+  public const MAXIMUM = 1000000;
+
+  /**
+   * SAHO's own pages at the other two ways to pay.
+   */
+  public const PAYPAL_URL = 'https://www.paypal.com/donate?hosted_button_id=CZPNF5PNPW8SL';
+  public const SNAPSCAN_URL = 'https://pos.snapscan.io/qr/WCSC5020';
+
+  /**
    * {@inheritdoc}
    *
    * FormBase declares $requestStack; inject via setRequestStack().
@@ -33,7 +45,7 @@ class DonateForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state): array {
+  public function buildForm(array $form, FormStateInterface $form_state, ?int $amount = NULL): array {
     $form['#attributes']['class'][] = 'saho-donate-form';
 
     // ── Amount picker ──────────────────────────────────────────────────────
@@ -61,7 +73,7 @@ class DonateForm extends FormBase {
     $form['amount_group']['custom_amount'] = [
       '#type' => 'number',
       '#title' => $this->t('Custom amount (R)'),
-      '#min' => 10,
+      '#min' => self::MINIMUM,
       '#step' => 1,
       '#placeholder' => $this->t('Enter amount'),
       '#attributes' => [
@@ -77,6 +89,14 @@ class DonateForm extends FormBase {
         ],
       ],
     ];
+
+    // The amount was chosen on the page before this one.
+    if ($amount !== NULL) {
+      $form['amount_group'] = [
+        'preset' => ['#type' => 'value', '#value' => 0],
+        'custom_amount' => ['#type' => 'value', '#value' => $amount],
+      ];
+    }
 
     // ── Donor details ──────────────────────────────────────────────────────
     $form['email'] = [
@@ -100,7 +120,7 @@ class DonateForm extends FormBase {
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Donate Now'),
+      '#value' => $amount === NULL ? $this->t('Donate Now') : $this->t('Continue to PayFast'),
       '#attributes' => ['class' => ['btn', 'btn-primary', 'saho-donate-submit']],
     ];
 
@@ -114,10 +134,10 @@ class DonateForm extends FormBase {
     $preset = (int) $form_state->getValue('preset');
     $custom = $form_state->getValue('custom_amount');
 
-    if ($preset === 0 && (empty($custom) || (float) $custom < 10)) {
+    if ($preset === 0 && (empty($custom) || (float) $custom < self::MINIMUM)) {
       $form_state->setErrorByName(
         'custom_amount',
-        $this->t('Please enter a minimum donation of R 10.')
+        $this->t('Please enter a minimum donation of R @min.', ['@min' => self::MINIMUM])
       );
     }
   }

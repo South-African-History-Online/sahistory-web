@@ -8,8 +8,7 @@
  *              Set to false on the champion page where we are already there.
  * - champion_prices: live tier prices from saho_shop_preprocess_page().
  *   Keyed by 'monthly', 'annual', 'patron'; each has 'formatted', and
- *   'annual' also has 'monthly_equivalent'. Falls back to the hard-coded
- *   defaults below if not provided.
+ *   'annual' also has 'monthly_equivalent'. A tier without a price shows none.
  */
 #}
 {% set show_link = show_link ?? true %}
@@ -18,38 +17,46 @@
 
   <div class="tier-item">
     <p class="tier-item__label">{{ 'Monthly'|t }}</p>
+    {% if champion_prices.monthly %}
     <div class="tier-item__price">
       <span class="tier-item__currency">R</span>
-      <span class="tier-item__amount">{{ champion_prices.monthly.formatted|default('100') }}</span>
+      <span class="tier-item__amount">{{ champion_prices.monthly.formatted }}</span>
       <span class="tier-item__period">/{{ 'month'|t }}</span>
     </div>
+    {% endif %}
     <p class="tier-item__note">{{ 'Cancel anytime'|t }}</p>
     <a href="/product/saho-champion-monthly-support" class="tier-item__cta">{{ 'Support monthly'|t }}</a>
   </div>
 
   <div class="tier-item tier-item--featured">
     <p class="tier-item__label">{{ 'Annual'|t }}</p>
+    {% if champion_prices.annual %}
     <div class="tier-item__price">
       <span class="tier-item__currency">R</span>
-      <span class="tier-item__amount">{{ champion_prices.annual.formatted|default('1 000') }}</span>
+      <span class="tier-item__amount">{{ champion_prices.annual.formatted }}</span>
       <span class="tier-item__period">/{{ 'year'|t }}</span>
     </div>
+    {% endif %}
     <p class="tier-item__perk">
       <span class="tier-item__perk-icon" aria-hidden="true">★</span>
       <span class="tier-item__perk-label">{{ 'On signup'|t }}</span>
       <span class="tier-item__perk-text">{{ 'Free Lives of Courage publication'|t }}</span>
     </p>
-    <p class="tier-item__note">{{ 'Equivalent to about R@amount per month'|t({'@amount': champion_prices.annual.monthly_equivalent|default('83')}) }}</p>
+    {% if champion_prices.annual %}
+    <p class="tier-item__note">{{ 'Equivalent to about R@amount per month'|t({'@amount': champion_prices.annual.monthly_equivalent}) }}</p>
+    {% endif %}
     <a href="/product/saho-champion-annual-support" class="tier-item__cta">{{ 'Support annually'|t }}</a>
   </div>
 
   <div class="tier-item">
     <p class="tier-item__label">{{ 'Patron Circle'|t }}</p>
+    {% if champion_prices.patron %}
     <div class="tier-item__price">
       <span class="tier-item__currency">R</span>
-      <span class="tier-item__amount">{{ champion_prices.patron.formatted|default('2 500') }}</span>
+      <span class="tier-item__amount">{{ champion_prices.patron.formatted }}</span>
       <span class="tier-item__period">/{{ 'year'|t }}</span>
     </div>
+    {% endif %}
     <p class="tier-item__perk">
       <span class="tier-item__perk-icon" aria-hidden="true">★</span>
       <span class="tier-item__perk-label">{{ 'On signup'|t }}</span>

@@ -9,6 +9,7 @@ use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Url;
 use Drupal\options\OptionsAllowedValuesInterface;
+use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\taxonomy\TermInterface;
 
 /**
@@ -16,6 +17,14 @@ use Drupal\taxonomy\TermInterface;
  */
 function saho_store_preprocess_commerce_product(array &$variables): void {
   $product = $variables['product_entity'];
+  // The page of a membership is the chooser, with that membership chosen.
+  $membership = array_search($product->getDefaultVariation()?->getSku(), SupportForm::MEMBERSHIPS, TRUE);
+  if ($membership && $variables['elements']['#view_mode'] === 'full') {
+    $variables['support'] = [
+      '#theme' => 'saho_support_page',
+      '#form' => \Drupal::formBuilder()->getForm(SupportForm::class, $membership === 'monthly' ? 'monthly' : 'yearly', $membership),
+    ];
+  }
   if ($product->bundle() !== 'publication') {
     return;
   }
@@ -106,6 +115,16 @@ function _saho_store_books_url(int|string|null $category = NULL, string $search 
   return Url::fromRoute('view.publications_search.page_1', [], [
     'query' => array_filter(['search' => $search, 'category' => $category]),
   ])->toString();
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for saho_donate_page.
+ */
+function saho_store_preprocess_saho_donate_page(array &$variables): void {
+  $variables['support'] = [
+    '#theme' => 'saho_support_page',
+    '#form' => \Drupal::formBuilder()->getForm(SupportForm::class, 'once'),
+  ];
 }
 
 /**

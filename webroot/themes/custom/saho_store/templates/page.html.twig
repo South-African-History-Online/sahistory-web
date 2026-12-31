@@ -11,9 +11,10 @@
 #}
 {% set home = path('<front>') %}
 {% set here = path('<current>') %}
+{% set champion = here == path('champion_access.champion_page') or here starts with '/product/saho-champion' %}
 {% set links = [
-  { title: 'Books'|t, url: path('view.publications_search.page_1'), current: here starts with '/publications' or here starts with '/product' },
-  { title: 'Become a Champion'|t, url: path('champion_access.champion_page'), current: here == path('champion_access.champion_page') },
+  { title: 'Books'|t, url: path('view.publications_search.page_1'), current: here starts with '/publications' or (here starts with '/product' and not champion) },
+  { title: 'Become a Champion'|t, url: path('champion_access.champion_page'), current: champion },
   { title: 'Give once'|t, url: path('saho_donate.form'), current: here starts with path('saho_donate.form') },
 ] %}
 

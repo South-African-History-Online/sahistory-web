@@ -1,7 +1,8 @@
 {#
 /**
  * @file
- * Auto-submitting hidden form that POSTs to PayFast.
+ * Form that POSTs to PayFast. The script submits it; the button is for
+ * visitors without the script.
  *
  * Variables:
  * - payfast_url: The PayFast process URL.
@@ -15,9 +16,10 @@
     <span class="visually-hidden">{{ 'Loading...'|t }}</span>
   </div>
 
-  <form id="saho-payfast-form" method="POST" action="{{ payfast_url }}" aria-hidden="true">
+  <form id="saho-payfast-form" method="POST" action="{{ payfast_url }}">
     {% for name, value in fields %}
       <input type="hidden" name="{{ name }}" value="{{ value }}">
     {% endfor %}
+    <button type="submit" class="btn btn-primary button mt-3">{{ 'Continue to PayFast'|t }}</button>
   </form>
 </div>
