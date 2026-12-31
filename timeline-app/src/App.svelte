@@ -6,6 +6,7 @@
   import EraRail from './components/EraRail.svelte';
   import SearchBox from './components/SearchBox.svelte';
   import DetailPanel from './components/DetailPanel.svelte';
+  import PrintList from './components/PrintList.svelte';
   import OnThisDayChip from './components/OnThisDayChip.svelte';
 
   let register = $state(null);
@@ -178,6 +179,7 @@
         onopen={openEvent}
       />
     {/if}
+    <PrintList {currentYear} />
     <DetailPanel nid={openNid} onclose={onPanelClose} onnavigate={navigatePanel} />
   </div>
 {/if}
@@ -185,7 +187,9 @@
 <style>
   .tl-controls {
     position: sticky;
-    top: 0;
+
+    /* Below the sticky site header, which lies on top. */
+    top: calc(var(--drupal-displace-offset-top, 0px) + var(--saho-header-height, 78px));
     z-index: 30;
     display: grid;
     gap: 4px;
@@ -193,6 +197,19 @@
     background: var(--saho-paper, #e7e4d8);
     border-bottom: var(--bw-hair, 1px) solid var(--border-default, #bdb9a6);
     margin-bottom: var(--space-2, 0.75rem);
+  }
+
+  /* A phone on its side has no room for a second bar. */
+  @media (max-height: 30rem) {
+    .tl-controls {
+      position: static;
+    }
+  }
+
+  @media print {
+    .tl-app > :global(:not(.tl-print)) {
+      display: none !important;
+    }
   }
 
   .tl-app__error,

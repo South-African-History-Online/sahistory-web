@@ -17,6 +17,7 @@
 
   const ESTIMATE = 96;
   const BUFFER = 10;
+  const JUMP_GAP = 10;
 
   // rowAt maps display position -> global row index (identity unless a
   // filter is active).
@@ -123,6 +124,16 @@
     return a;
   }
 
+  /** Height at the top of the viewport that the stuck bars cover. */
+  function coveredHeight() {
+    const controls = document.querySelector('.tl-controls');
+    if (!controls) {
+      return 0;
+    }
+    const style = getComputedStyle(controls);
+    return (parseFloat(style.top) || 0) + (style.position === 'sticky' ? controls.offsetHeight : 0);
+  }
+
   function updateWindow() {
     if (!containerEl || heights.length === 0) {
       hi = -1;
@@ -136,7 +147,8 @@
     lo = Math.max(0, first - BUFFER);
     hi = Math.min(heights.length - 1, last + BUFFER);
     timeline.requestRange(rowAt(lo), rowAt(hi));
-    notifyView(timeline.years[rowAt(first)]);
+    // The extra pixels keep a rounded scroll position on the row jumped to.
+    notifyView(timeline.years[rowAt(indexAt(Math.max(0, viewTop + coveredHeight() + JUMP_GAP + 2)))]);
   }
 
   // The view-change notification escapes the current flush: updateWindow
@@ -222,7 +234,7 @@
       return;
     }
     const rect = containerEl.getBoundingClientRect();
-    const target = window.scrollY + rect.top + offsets[pendingTarget] - 140;
+    const target = window.scrollY + rect.top + offsets[pendingTarget] - coveredHeight() - JUMP_GAP;
     // ALWAYS instant: Bootstrap reboot sets :root{scroll-behavior:smooth},
     // and a smooth scroll restarted by every rebuild turns a jump into an
     // endless crawl through history that fetches every bucket it passes.
