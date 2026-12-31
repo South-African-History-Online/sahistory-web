@@ -1,0 +1,33 @@
+saho_payfast.membership:
+  path: '/membership'
+  defaults:
+    _controller: '\Drupal\saho_payfast\Controller\MembershipController::overview'
+    _title: 'Your membership'
+  requirements:
+    # The page sends visitors to the login form.
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+saho_payfast.membership_cancel:
+  path: '/membership/{saho_membership}/cancel'
+  defaults:
+    _form: '\Drupal\saho_payfast\Form\CancelMembershipForm'
+    _title: 'Cancel your membership'
+  requirements:
+    _entity_access: 'saho_membership.update'
+    saho_membership: '\d+'
+
+saho_payfast.confirming:
+  path: '/checkout/{commerce_order}/confirming'
+  defaults:
+    _controller: '\Drupal\saho_payfast\Controller\MembershipController::confirming'
+    _title: 'We are confirming your payment'
+  requirements:
+    _custom_access: '\Drupal\commerce_checkout\Controller\CheckoutController::checkAccess'
+    commerce_order: '\d+'
+  options:
+    no_cache: TRUE
+    parameters:
+      commerce_order:
+        type: entity:commerce_order

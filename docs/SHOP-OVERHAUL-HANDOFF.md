@@ -17,13 +17,15 @@ Updated 31 December 2026.
 - Basket: lines, quantity, summary, empty state (#798). Open as a draft. The box for adding a gift waits for gifts as orders.
 - Checkout: delivery method first, only the fields that method needs, review, receipt (#800). Open as a draft. "Deliver to" comes first, which is an agreed change from the mock-up. First and last name stay two fields.
 
+- Recurring billing: memberships repeat through PayFast, 14 days of grace with emails, `/membership` to see and cancel them, the Wall of Champions choice in the checkout (#804). Open as a draft. Real subscription notifications from the PayFast sandbox still have to be tested: first payment, cancelling from the account, and if possible a renewal.
+
 **In progress**
 
-- Recurring billing. The membership checkout gets its texts about renewal, and the Wall of Champions choice, in that pull request.
+- Gifts as orders.
 
 **Next**
 
-- Gifts as orders, then the switch to the new theme. The decisions are made; see Decided.
+- Then the switch to the new theme. The decisions are made; see Decided.
 
 **Open questions**
 
@@ -40,6 +42,9 @@ Updated 31 December 2026.
 - The checkout recognises the delivery methods by the start of their names (`Delivery::KINDS`). A renamed method counts as a courier and asks for the full address.
 - Street, city and postal code are no longer required by the address field itself. The checkout requires them when the method needs them.
 - The membership texts say that a payment renews and can be cancelled from the account. That is true only with recurring billing, so the switch to the new theme must go live together with it or after it.
+- Memberships are `saho_membership` entities; staff see them at `/admin/commerce/memberships`. The daily check runs with cron, once a day. Messages of the level "critical" from `saho_payfast` need a person.
+- PayFast takes repeated payments only with a passphrase in the account, and the same one in `settings.php`.
+- PayFast refuses to cancel a subscription twice and then reports it as `CANCELLED`. The code counts that as cancelled.
 - `/champion` on the main site leads to the shop. `/champion?give=once` leads to `/donate`.
 - The PayPal and Snapscan addresses are constants in `DonateForm`; `settings.php` can override them.
 - Remove with the old theme: in `DonateController::page()`, the form and the pathways block, which the new theme does not use.

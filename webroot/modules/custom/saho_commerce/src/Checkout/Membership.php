@@ -21,18 +21,29 @@ class Membership {
   }
 
   /**
+   * Finds the membership in an order. The rest of the order is paid once.
+   */
+  public static function item(OrderInterface $order): ?OrderItemInterface {
+    foreach ($order->getItems() as $item) {
+      if (self::isMembership($item)) {
+        return $item;
+      }
+    }
+    return NULL;
+  }
+
+  /**
    * Tells how often the membership of an order is paid.
    *
    * @return string|null
    *   Either "monthly", "yearly", or NULL without a membership.
    */
   public static function kind(OrderInterface $order): ?string {
-    foreach ($order->getItems() as $item) {
-      if (self::isMembership($item)) {
-        return $item->getPurchasedEntity()->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
-      }
+    $item = self::item($order);
+    if (!$item) {
+      return NULL;
     }
-    return NULL;
+    return $item->getPurchasedEntity()->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
   }
 
   /**

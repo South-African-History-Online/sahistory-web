@@ -1,5 +1,10 @@
 services:
   saho_payfast.api:
     class: Drupal\saho_payfast\Service\PayfastApiService
-    arguments:
-      - '@logger.factory'
+    arguments: ['@entity_type.manager', '@http_client', '@datetime.time', '@logger.channel.saho_payfast']
+  saho_payfast.memberships:
+    class: Drupal\saho_payfast\Service\Memberships
+    arguments: ['@entity_type.manager', '@saho_payfast.api', '@champion_access.role_service', '@commerce_order.order_assignment', '@commerce_payment.order_updater', '@plugin.manager.mail', '@database', '@datetime.time', '@logger.channel.saho_payfast']
+  logger.channel.saho_payfast:
+    parent: logger.channel_base
+    arguments: ['saho_payfast']

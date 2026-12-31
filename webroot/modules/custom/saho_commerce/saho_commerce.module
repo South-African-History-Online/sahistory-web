@@ -60,7 +60,7 @@ function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, 
   }
   if ($form['#step_id'] === 'complete') {
     $form['#title'] = t('Thank you');
-    if ($order->getCustomerId() == 0) {
+    if (\Drupal::currentUser()->isAnonymous()) {
       // The notification from PayFast completes the order outside the session
       // of the guest, who could then open this page only once.
       \Drupal::service('commerce_cart.cart_session')->addCartId($order->id(), CartSessionInterface::COMPLETED);
@@ -72,18 +72,34 @@ function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, 
       $account['name']['#required'] = TRUE;
       $account['name']['#attributes']['autocomplete'] = 'username';
       unset($account['name']['#description'], $account['pass']['#description']);
-      foreach (['user_picture', 'field_champion_testimonial', 'field_first_name', 'field_last_name'] as $field) {
+      $extra = [
+        'user_picture',
+        'field_champion_testimonial',
+        'field_first_name',
+        'field_last_name',
+        'field_champion_wall_opt_in',
+      ];
+      foreach ($extra as $field) {
         $account[$field]['#access'] = FALSE;
       }
-      $account['field_champion_wall_opt_in']['#access'] = (bool) $membership;
     }
+  }
+  if ($form['#step_id'] === 'complete' && $membership) {
+    $form['membership'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'p',
+      '#weight' => 1,
+      '#value' => \Drupal::currentUser()->isAnonymous()
+        ? t('You can see and cancel your membership in your account. If you are new here, we have emailed you a link to set a password.')
+        : t('You can see and cancel your membership <a href=":url">in your account</a>.', [':url' => Url::fromUserInput('/membership')->toString()]),
+    ];
   }
   if (isset($form['contact_information']['email'])) {
     $email = &$form['contact_information']['email'];
     $email['#title'] = t('Email address');
     $email['#attributes']['autocomplete'] = 'email';
     $email['#description'] = $membership
-      ? t('For your receipt.')
+      ? t('For your receipt, and to cancel or change the membership later.')
       : t('For your receipt. You do not need an account. Have one already? <a href=":url">Log in</a>', [
         ':url' => Url::fromRoute('user.login', [], [
           'query' => ['destination' => Url::fromRoute('commerce_checkout.form', ['commerce_order' => $order->id()])->toString()],
@@ -91,6 +107,10 @@ function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, 
       ]);
   }
   if ($details) {
+    $price = $membership ? Membership::item($order)->getUnitPrice() : NULL;
+    $repeats = [
+      '@amount' => $price ? \Drupal::service('commerce_price.currency_formatter')->format($price->getNumber(), $price->getCurrencyCode()) : '',
+    ];
     $form['payment'] = [
       '#type' => 'fieldset',
       '#title' => t('Payment'),
@@ -98,9 +118,11 @@ function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, 
       'text' => [
         '#type' => 'html_tag',
         '#tag' => 'p',
-        '#value' => $membership
-          ? t("PayFast, in rand, by card. You pay on PayFast's page and come back here afterwards.")
-          : t("PayFast, in rand, by card or instant EFT. You pay on PayFast's page and come back here afterwards."),
+        '#value' => match ($membership) {
+          'monthly' => t('PayFast, in rand, by card. The first payment is taken today. After that, PayFast takes @amount on the same date each month until you cancel.', $repeats),
+          'yearly' => t('PayFast, in rand, by card. The first payment is taken today. After that, PayFast takes @amount on the same date each year until you cancel.', $repeats),
+          default => t("PayFast, in rand, by card or instant EFT. You pay on PayFast's page and come back here afterwards."),
+        },
       ],
     ];
   }
