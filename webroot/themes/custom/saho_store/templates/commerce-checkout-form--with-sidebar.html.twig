@@ -7,6 +7,7 @@
  * - form: The form of the current step.
  * - step: Name of the current step.
  * - has_review: FALSE for an order without delivery, which has no review.
+ * - has_membership: TRUE when the order holds a membership.
  * - order: Title, lines and totals of the order.
  */
 #}
@@ -41,7 +42,7 @@
       </div>
       {{ form.actions }}
       {% if not has_review and not form.membership_address %}<p class="store-checkout__note">{{ 'No delivery details are needed for a membership or a gift.'|t }}</p>{% endif %}
-      <p class="store-checkout__note">{{ has_review ? 'Nothing is charged until you confirm on PayFast.'|t : "You pay on PayFast's page and come back here afterwards."|t }}</p>
+      {% if has_review or has_membership %}<p class="store-checkout__note">{{ has_review ? 'Nothing is charged until you confirm on PayFast.'|t : "You pay on PayFast's page and come back here afterwards."|t }}</p>{% endif %}
       {% if form.sidebar.coupon_redemption %}
         <details><summary>{{ 'I have a coupon code'|t }}</summary>{{ form.sidebar.coupon_redemption }}</details>
       {% endif %}

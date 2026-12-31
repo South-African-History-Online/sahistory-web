@@ -12,20 +12,22 @@ Updated 31 December 2026.
 - PR 1, shared tokens and fonts, lean theme `saho_store` (#788). Draft #789.
 - PR 2, chrome: header, footer, Basket wording through the `saho_commerce` module (#790). Open as a draft.
 - PR 3, publication and catalogue: book page, catalogue with search and categories, prices written as R500 (#792). Open as a draft.
-- PR 4, support chooser: /champion, /donate and the membership pages, with the email step at /donate/details (#794). Open as a draft.
+- PR 4, support chooser: /champion, /donate and the membership pages, (#794). Open as a draft.
 - Home page: three ways to give support, the newest books, the compact chooser (#796). Open as a draft.
-- Basket: lines, quantity, summary, empty state (#798). Open as a draft. The box for adding a gift waits for gifts as orders.
+- Basket: lines, quantity, summary, empty state (#798). Open as a draft. The box for adding a gift came with #806.
 - Checkout: delivery method first, only the fields that method needs, review, receipt (#800). Open as a draft. "Deliver to" comes first, which is an agreed change from the mock-up. First and last name stay two fields.
 
 - Recurring billing: memberships repeat through PayFast, 14 days of grace with emails, `/membership` to see and cancel them, the Wall of Champions choice in the checkout (#804). Open as a draft. Real subscription notifications from the PayFast sandbox still have to be tested: first payment, cancelling from the account, and if possible a renewal.
 
+- Gifts as orders: a once-off PayFast gift is an order line without a product, and the basket offers to add one (#806). Open as a draft.
+
 **In progress**
 
-- Gifts as orders.
+- Nothing.
 
 **Next**
 
-- Then the switch to the new theme. The decisions are made; see Decided.
+- The switch to the new theme. The decisions are made; see Decided.
 
 **Open questions**
 
@@ -46,6 +48,9 @@ Updated 31 December 2026.
 - PayFast takes repeated payments only with a passphrase in the account, and the same one in `settings.php`.
 - PayFast refuses to cancel a subscription twice and then reports it as `CANCELLED`. The code counts that as cancelled.
 - `/champion` on the main site leads to the shop. `/champion?give=once` leads to `/donate`.
+- A gift goes in the normal basket (order item type `donation`), so it is paid together with whatever else is there. An order-wide coupon would also lower a gift.
+- The old theme shows a gift without its name, so the switch to the new theme belongs in the same release.
+- Remove one release after gifts as orders: `/donate/notify`, `/donate/thank-you`, `/donate/cancelled` and `PayfastCredentials`.
 - The PayPal and Snapscan addresses are constants in `DonateForm`; `settings.php` can override them.
 - Remove with the old theme: in `DonateController::page()`, the form and the pathways block, which the new theme does not use.
 

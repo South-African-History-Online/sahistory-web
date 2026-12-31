@@ -6,7 +6,7 @@
  * Available variables:
  * - form: The form of the basket.
  * - lines: Title, author, price, cover, quantity field and remove button.
- * - sums: Price of the books and of the membership.
+ * - sums: Price of the books, of the membership and of the gift.
  * - totals: Adjustments and total of the order.
  * - delivery_chosen: TRUE when the buyer comes back from the checkout.
  */
@@ -21,11 +21,19 @@
     {{ form.actions.submit }}
   </div>
   <aside aria-label="{{ 'Order summary'|t }}">
+    {% if sums.books %}
+      <div class="store-gift">
+        <h2>{{ 'Add a gift to SAHO'|t }}</h2>
+        <p>{{ 'Once, paid together with your books.'|t }}</p>
+        <div class="store-gift__amounts">{{ form.gift }}</div>
+      </div>
+    {% endif %}
     <dl class="store-totals">
       {% if sums.books %}<div><dt>{{ 'Books'|t }}</dt><dd>{{ sums.books|commerce_price_format }}</dd></div>{% endif %}
       {% if sums.membership %}<div><dt>{{ 'Membership'|t }}</dt><dd>{{ sums.membership|commerce_price_format }}</dd></div>{% endif %}
+      {% if sums.gift %}<div><dt>{{ 'Gift'|t }}</dt><dd>{{ sums.gift|commerce_price_format }}</dd></div>{% endif %}
       {% for adjustment in totals.adjustments %}
-        <div><dt>{{ adjustment.label }}</dt><dd>{{ adjustment.amount|commerce_price_format }}</dd></div>
+        <div><dt>{{ adjustment.type == 'shipping' ? 'Delivery'|t : adjustment.label }}</dt><dd>{{ adjustment.amount.isZero ? 'Free'|t : adjustment.amount|commerce_price_format }}</dd></div>
       {% endfor %}
       {% set before_delivery = sums.books and not delivery_chosen %}
       {% if before_delivery %}<div><dt>{{ 'Delivery'|t }}</dt><dd>{{ 'Chosen at checkout'|t }}</dd></div>{% endif %}
@@ -39,4 +47,4 @@
     <a class="store-basket-page__more" href="{{ path('view.publications_search.page_1') }}">{{ 'Keep browsing books'|t }}</a>
   </aside>
 </div>
-{{ form|without('output', 'footer', 'actions', 'edit_quantity', 'remove_button') }}
+{{ form|without('output', 'footer', 'actions', 'edit_quantity', 'remove_button', 'gift') }}

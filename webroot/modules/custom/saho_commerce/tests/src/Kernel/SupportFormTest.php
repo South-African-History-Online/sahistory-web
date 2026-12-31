@@ -11,6 +11,8 @@ use Drupal\commerce_product\Entity\ProductVariation;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\saho_commerce\Form\SupportForm;
+use Drupal\commerce_order\Entity\OrderItemType;
+use Drupal\saho_commerce\Checkout\Membership;
 use Drupal\saho_donate\Form\DonateForm;
 use Drupal\Tests\commerce_cart\Kernel\CartKernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
@@ -84,9 +86,23 @@ class SupportFormTest extends CartKernelTestBase {
    * Tests the amount of a single gift.
    */
   public function testOnce(): void {
-    $amount = fn(array $values): int => $this->submit($values + ['give' => 'once', 'pay' => 'payfast'])->getRedirect()->getOption('query')['amount'];
-    $this->assertSame(200, $amount(['amount' => '200', 'other' => '']));
-    $this->assertSame(35, $amount(['amount' => '200', 'other' => '35']));
+    OrderItemType::create(['id' => 'donation', 'label' => 'Gift', 'orderType' => 'default'])->save();
+    $give = function (array $values): OrderInterface {
+      $route = $this->submit($values + ['give' => 'once', 'pay' => 'payfast'])->getRedirect();
+      $this->assertSame('commerce_checkout.form', $route->getRouteName());
+      return $this->container->get('entity_type.manager')->getStorage('commerce_order')
+        ->loadUnchanged($route->getRouteParameters()['commerce_order']);
+    };
+    $cart = $give(['amount' => '200', 'other' => '']);
+    $this->assertEquals(new Price('200', 'ZAR'), $cart->getTotalPrice());
+    $this->assertFalse(Membership::hasDelivery($cart));
+
+    // A second gift replaces the first, and stays as given after a refresh.
+    $cart = $give(['amount' => '200', 'other' => '35']);
+    $this->assertCount(1, $cart->getItems());
+    $this->container->get('commerce_order.order_refresh')->refresh($cart);
+    $this->assertEquals(new Price('35', 'ZAR'), $cart->getTotalPrice());
+
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '9'])->getErrors());
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '-50'])->getErrors());
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '12.5'])->getErrors());

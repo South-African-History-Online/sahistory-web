@@ -17,6 +17,7 @@ use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Site\Settings;
+use Drupal\saho_commerce\Checkout\Gift;
 use Drupal\saho_donate\Form\DonateForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -45,6 +46,7 @@ class SupportForm extends FormBase {
     protected ChainOrderTypeResolverInterface $orderTypeResolver,
     protected CurrentStoreInterface $currentStore,
     protected ModuleExtensionList $moduleList,
+    protected Gift $gift,
   ) {}
 
   /**
@@ -59,6 +61,7 @@ class SupportForm extends FormBase {
       $container->get('commerce_order.chain_order_type_resolver'),
       $container->get('commerce_store.current_store'),
       $container->get('extension.list.module'),
+      $container->get('saho_commerce.gift'),
     );
   }
 
@@ -142,7 +145,7 @@ class SupportForm extends FormBase {
       $form['tier'] = $this->radios($this->t('Yearly amount'), $rows['tier'], isset($rows['tier'][$tier]) ? $tier : array_key_first($rows['tier']));
     }
     $amounts = [];
-    foreach ([50, 100, 200, 500] as $amount) {
+    foreach (Gift::AMOUNTS as $amount) {
       $amounts[$amount] = ['title' => 'R' . $amount, 'say' => 'R' . $amount];
     }
     $form['amount'] = $this->radios($this->t('Amount, in rand'), $amounts, 100);
@@ -202,9 +205,8 @@ class SupportForm extends FormBase {
         $form_state->setResponse(new TrustedRedirectResponse($elsewhere));
         return;
       }
-      $form_state->setRedirect('saho_donate.details', [], [
-        'query' => ['amount' => (int) ($form_state->getValue('other') ?: $form_state->getValue('amount'))],
-      ]);
+      $cart = $this->gift->add((int) ($form_state->getValue('other') ?: $form_state->getValue('amount')));
+      $form_state->setRedirect('commerce_checkout.form', ['commerce_order' => $cart->id()]);
       return;
     }
 

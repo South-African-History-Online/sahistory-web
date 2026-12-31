@@ -13,6 +13,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\options\OptionsAllowedValuesInterface;
+use Drupal\saho_commerce\Checkout\Gift;
 use Drupal\saho_commerce\Checkout\Membership;
 use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\taxonomy\TermInterface;
@@ -42,8 +43,25 @@ function saho_store_form_alter(array &$form, FormStateInterface $form_state, str
     $form['edit_quantity'][$index]['#title'] = t('Quantity of @title', $name);
     $form['edit_quantity'][$index]['#min'] = 1;
     // One membership is enough.
-    $form['edit_quantity'][$index]['#access'] = !Membership::isMembership($item);
+    $form['edit_quantity'][$index]['#access'] = !Membership::isMembership($item) && !Gift::isGift($item);
     $form['remove_button'][$index]['#attributes']['aria-label'] = t('Remove @title', $name);
+    $given = Gift::isGift($item) ? (int) $item->getUnitPrice()->getNumber() : ($given ?? 0);
+  }
+  foreach (Gift::AMOUNTS as $amount) {
+    $form['gift'][$amount] = [
+      '#type' => 'submit',
+      '#value' => 'R' . $amount,
+      '#name' => 'gift_' . $amount,
+      '#gift' => $amount,
+      '#cart_id' => $view->result[0]->_entity->id(),
+      // Saves changed quantities first, as the button "Update basket" does.
+      '#update_cart' => TRUE,
+      '#submit' => array_merge($form['#submit'], [[Gift::class, 'submit']]),
+      '#attributes' => [
+        'aria-label' => t('Add a gift of R@amount', ['@amount' => $amount]),
+        'aria-pressed' => $given === $amount ? 'true' : 'false',
+      ],
+    ];
   }
 }
 
@@ -57,13 +75,15 @@ function saho_store_preprocess_store_basket(array &$variables): void {
   $order = $form['#view']->result[0]->_entity;
   $lines = [];
   $sums = [];
+  $given = NULL;
   foreach ($form['#view']->result as $index => $row) {
     $item = $row->_relationship_entities['order_items'];
     $product = $item->getPurchasedEntity()?->getProduct();
     $book = $product?->bundle() === 'publication';
-    $kind = Membership::isMembership($item) ? 'membership' : 'books';
+    $gift = Gift::isGift($item);
+    $kind = Membership::isMembership($item) ? 'membership' : ($gift ? 'gift' : 'books');
     $sums[$kind] = isset($sums[$kind]) ? $sums[$kind]->add($item->getTotalPrice()) : $item->getTotalPrice();
-    $lines[] = [
+    $line = [
       'title' => $item->label(),
       'href' => $product?->access('view') ? $product->toUrl()->toString() : '',
       'note' => $book ? (string) ($product->get('field_author')->value ?: $product->get('field_editor')->value) : ($item->getQuantity() > 1 ? (string) t('Quantity: @number', ['@number' => (int) $item->getQuantity()]) : ''),
@@ -72,6 +92,18 @@ function saho_store_preprocess_store_basket(array &$variables): void {
       'quantity' => $kind === 'books' ? $form['edit_quantity'][$index] : NULL,
       'remove' => $form['remove_button'][$index],
     ];
+    if ($gift) {
+      $given = $line;
+    }
+    else {
+      $lines[] = $line;
+    }
+  }
+  if ($given) {
+    // The gift comes last.
+    $lines[] = [
+      'note' => (string) (isset($sums['books']) ? t('Once, paid together with your books.') : t('Once.')),
+    ] + $given;
   }
   $variables['lines'] = $lines;
   $variables['sums'] = $sums;
@@ -98,8 +130,9 @@ function saho_store_preprocess_commerce_checkout_form(array &$variables): void {
     }
   }
   $variables['has_review'] = Membership::hasDelivery($order);
+  $variables['has_membership'] = Membership::item($order) !== NULL;
   $variables['order'] = [
-    'title' => $variables['has_review'] ? t('Your order') : t('Your membership'),
+    'title' => $variables['has_review'] ? t('Your order') : ($variables['has_membership'] ? t('Your membership') : t('Your gift')),
     'lines' => array_map(static fn(OrderItemInterface $item): array => [
       'title' => $item->label(),
       'quantity' => (int) $item->getQuantity(),

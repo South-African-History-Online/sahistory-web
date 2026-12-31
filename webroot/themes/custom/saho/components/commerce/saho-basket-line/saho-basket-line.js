@@ -62,6 +62,9 @@
         state.top = true;
       } else if (submitter?.value === update.value) {
         state.focus = controls(form).indexOf(document.activeElement);
+      } else if (submitter?.hasAttribute('aria-pressed')) {
+        // A choice such as the amount of a gift. The page may get more controls.
+        state.name = submitter.name;
       }
       // Keep a removal that waits for this save.
       if (!JSON.parse(sessionStorage.getItem(KEY))?.press) {
@@ -88,6 +91,8 @@
       form?.elements[state.press]?.click();
     } else if (state.top) {
       document.getElementById('main-content')?.focus();
+    } else if (state.name) {
+      form?.elements[state.name]?.focus();
     } else if (form && state.focus >= 0) {
       controls(form)[state.focus]?.focus();
     }

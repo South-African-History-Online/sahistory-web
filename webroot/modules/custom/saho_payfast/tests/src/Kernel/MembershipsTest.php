@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Drupal\Tests\saho_payfast\Kernel;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Form\FormState;
 use Drupal\Core\Test\AssertMailTrait;
 use Drupal\commerce_order\Entity\Order;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItem;
+use Drupal\commerce_order\Entity\OrderItemType;
+use Drupal\commerce_payment\Entity\Payment;
 use Drupal\commerce_payment\Entity\PaymentGateway;
 use Drupal\commerce_price\Price;
 use Drupal\commerce_product\Entity\Product;
@@ -428,6 +431,70 @@ class MembershipsTest extends OrderKernelTestBase {
     $this->daily('2027-03-20');
     $this->assertSame('active', $this->membership('tok-1')->status());
     $this->assertCount(0, $this->getMails(['key' => 'missed']));
+  }
+
+  /**
+   * Tests a once-off gift, which has no product.
+   */
+  public function testGift(): void {
+    OrderItemType::create(['id' => 'donation', 'label' => 'Gift', 'orderType' => 'default'])->save();
+    $item = OrderItem::create(['type' => 'donation', 'title' => 'A gift to SAHO', 'quantity' => 1]);
+    $item->setUnitPrice(new Price('100', 'ZAR'), TRUE);
+    $item->save();
+    $order = Order::create([
+      'type' => 'default',
+      'store_id' => $this->store->id(),
+      'mail' => 'guest@example.com',
+      'order_items' => [$item],
+      'payment_gateway' => 'payfast',
+    ]);
+    $order->save();
+    $data = $this->redirectData($order);
+    $this->assertSame('100.00', $data['amount']);
+    $this->assertArrayNotHasKey('subscription_type', $data);
+
+    $this->assertSame(200, $this->notify($order));
+    $this->assertSame('completed', $this->reload($order)->getState()->getId());
+    $this->assertFalse(user_load_by_mail('guest@example.com'));
+
+    // With a membership in the same order, only the membership repeats.
+    $order = $this->order('monthly', 'guest@example.com');
+    $gift = $item->createDuplicate();
+    $gift->set('order_id', NULL)->save();
+    $order->addItem($gift);
+    $order->save();
+    $data = $this->redirectData($order);
+    $this->assertSame('200.00', $data['amount']);
+    $this->assertSame('100.00', $data['recurring_amount']);
+    $this->assertSame(3, $data['frequency']);
+  }
+
+  /**
+   * Builds the request to PayFast, and checks its signature.
+   */
+  protected function redirectData(OrderInterface $order): array {
+    $payment = Payment::create([
+      'payment_gateway' => 'payfast',
+      'order_id' => $order->id(),
+      'amount' => $order->getBalance(),
+    ]);
+    $plugin = $this->container->get('plugin_form.factory')
+      ->createInstance(PaymentGateway::load('payfast')->getPlugin(), 'offsite-payment');
+    $plugin->setEntity($payment);
+    $form = $plugin->buildConfigurationForm([
+      '#return_url' => 'https://example.com/return',
+      '#cancel_url' => 'https://example.com/cancel',
+      '#parents' => [],
+    ], new FormState());
+    $this->assertSame('https://sandbox.payfast.co.za/eng/process', $form['#redirect_url']);
+    $data = array_map(static fn(array $field) => $field['#value'], array_filter($form, static fn($field): bool => is_array($field) && isset($field['#value'])));
+    $query = implode('&', array_map(
+      static fn($key, $value) => $key . '=' . urlencode((string) $value),
+      array_keys(array_diff_key($data, ['signature' => TRUE])),
+      array_diff_key($data, ['signature' => TRUE]),
+    ));
+    $this->assertSame(md5($query . '&passphrase=test+phrase'), $data['signature']);
+    return $data;
   }
 
   /**
