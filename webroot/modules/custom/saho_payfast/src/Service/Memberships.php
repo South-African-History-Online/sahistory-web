@@ -318,13 +318,14 @@ class Memberships {
     }
 
     $earlier = $this->current($account->id());
+    $billed = $this->billed($data);
     $membership = $this->storage()->create([
       'uid' => $account->id(),
       'order_id' => $order->id(),
       'kind' => $kind,
       'token' => $token,
-      'paid_until' => $this->next($this->time->getCurrentTime(), $kind, $this->day($this->time->getCurrentTime())),
-      'created' => $this->time->getCurrentTime(),
+      'paid_until' => $this->next($billed, $kind, $this->day($billed)),
+      'created' => $billed,
       // An earlier membership knows whether the role came before all of them.
       'keep_role' => $keep || $this->keepsRole($account->id()),
     ]);
@@ -439,6 +440,15 @@ class Memberships {
       $membership->set('status', ChampionMembership::ACTIVE);
     }
     $membership->save();
+  }
+
+  /**
+   * When PayFast took the payment. The notification can come a day later.
+   */
+  protected function billed(array $data): int {
+    $now = $this->time->getCurrentTime();
+    $date = \DateTimeImmutable::createFromFormat('Y-m-d H:i', ($data['billing_date'] ?? '') . ' 12:00', new \DateTimeZone('Africa/Johannesburg'));
+    return $date ? min($date->getTimestamp(), $now) : $now;
   }
 
   /**
