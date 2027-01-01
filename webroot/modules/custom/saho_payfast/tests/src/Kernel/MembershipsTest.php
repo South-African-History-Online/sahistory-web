@@ -18,6 +18,7 @@ use Drupal\commerce_product\Entity\Product;
 use Drupal\commerce_product\Entity\ProductVariation;
 use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\saho_payfast\Entity\ChampionMembership;
+use Drupal\saho_payfast\PayfastRedirectForm;
 use Drupal\Tests\commerce_order\Kernel\OrderKernelTestBase;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
@@ -480,6 +481,7 @@ class MembershipsTest extends OrderKernelTestBase {
     ]);
     $plugin = $this->container->get('plugin_form.factory')
       ->createInstance(PaymentGateway::load('payfast')->getPlugin(), 'offsite-payment');
+    $this->assertInstanceOf(PayfastRedirectForm::class, $plugin);
     $plugin->setEntity($payment);
     $form = $plugin->buildConfigurationForm([
       '#return_url' => 'https://example.com/return',
