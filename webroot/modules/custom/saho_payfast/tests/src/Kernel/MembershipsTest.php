@@ -167,6 +167,28 @@ class MembershipsTest extends OrderKernelTestBase {
   }
 
   /**
+   * Tests that a date that cannot be right does no harm.
+   */
+  public function testWrongBillingDate(): void {
+    foreach (['0000-00-00', '2020-01-01', '2027-06-01', 'soon', ''] as $i => $date) {
+      $order = $this->order('monthly', "guest$i@example.com");
+      $this->assertSame(200, $this->notify($order, ['token' => "tok-$i", 'billing_date' => $date, 'pf_payment_id' => "p$i"]));
+      $this->assertSame('28 Feb 2027', $this->until($this->membership("tok-$i")));
+    }
+  }
+
+  /**
+   * Tests that PayFast stops collecting for an order that is gone.
+   */
+  public function testMissingOrder(): void {
+    $order = $this->order('monthly', 'guest@example.com');
+    $order->delete();
+    $this->assertSame(200, $this->notify($order, ['token' => 'tok-1']));
+    $this->assertCount(0, ChampionMembership::loadMultiple());
+    $this->assertContains('cancel tok-1', $this->calls);
+  }
+
+  /**
    * Tests a guest from the first payment to a renewal and a cancellation.
    */
   public function testMembershipOfGuest(): void {
