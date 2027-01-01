@@ -20,7 +20,9 @@ class PayfastRedirectForm extends PaymentOffsiteForm {
    * {@inheritdoc}
    */
   protected function buildRedirectForm(array $form, FormStateInterface $form_state, $redirect_url, array $data, $redirect_method = self::REDIRECT_GET) {
-    $order = $this->entity->getOrder();
+    /** @var \Drupal\commerce_payment\Entity\PaymentInterface $payment */
+    $payment = $this->entity;
+    $order = $payment->getOrder();
     $membership = Membership::item($order);
     if ($membership) {
       $agent = $data['user_agent'];

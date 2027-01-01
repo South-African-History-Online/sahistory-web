@@ -31,6 +31,7 @@ class MembershipList extends EntityListBuilder {
   public function buildRow(EntityInterface $entity) {
     /** @var \Drupal\saho_payfast\Entity\ChampionMembership $entity */
     $owner = $entity->getOwner();
+    /** @var \Drupal\commerce_order\Entity\OrderInterface|null $order */
     $order = $entity->get('order_id')->entity;
     return [
       'member' => ['data' => ['#theme' => 'username', '#account' => $owner]],
