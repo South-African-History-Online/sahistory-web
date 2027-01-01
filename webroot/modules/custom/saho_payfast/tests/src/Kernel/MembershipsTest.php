@@ -172,7 +172,8 @@ class MembershipsTest extends OrderKernelTestBase {
   public function testWrongBillingDate(): void {
     foreach (['0000-00-00', '2020-01-01', '2027-06-01', 'soon', ''] as $i => $date) {
       $order = $this->order('monthly', "guest$i@example.com");
-      $this->assertSame(200, $this->notify($order, ['token' => "tok-$i", 'billing_date' => $date, 'pf_payment_id' => "p$i"]));
+      $values = ['token' => "tok-$i", 'billing_date' => $date, 'pf_payment_id' => "p$i"];
+      $this->assertSame(200, $this->notify($order, $values));
       $this->assertSame('28 Feb 2027', $this->until($this->membership("tok-$i")));
     }
   }
