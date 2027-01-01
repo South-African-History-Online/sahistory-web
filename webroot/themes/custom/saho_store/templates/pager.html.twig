@@ -1,0 +1,22 @@
+{#
+/**
+ * @file
+ * Pages: where you are, back and forward.
+ *
+ * Available variables besides those of pager.html.twig in core:
+ * - total_pages: Number of pages.
+ */
+#}
+{% if total_pages > 1 %}
+  <nav class="store-pager" aria-label="{{ 'Pages'|t }}">
+    <span class="store-pager__status">{{ 'Page @current of @total'|t({'@current': current, '@total': total_pages}) }}</span>
+    <span class="store-pager__links">
+      {% if items.previous %}
+        {{ include('saho:saho-button', { text: 'Previous page'|t, url: items.previous.href, variant: 'quiet', size: 'large' }, with_context = false) }}
+      {% endif %}
+      {% if items.next %}
+        {{ include('saho:saho-button', { text: 'Next page'|t, url: items.next.href, variant: 'quiet', size: 'large' }, with_context = false) }}
+      {% endif %}
+    </span>
+  </nav>
+{% endif %}

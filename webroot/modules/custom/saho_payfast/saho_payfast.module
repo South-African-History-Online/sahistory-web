@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * @file
+ * Recurring Champion memberships through PayFast.
+ */
+
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+use Drupal\Core\Url;
+use Drupal\saho_payfast\Entity\ChampionMembership;
+use Drupal\saho_payfast\PayfastGateway;
+use Drupal\saho_payfast\PayfastRedirectForm;
+use Drupal\saho_payfast\Service\Memberships;
+use Drupal\user\UserInterface;
+
+/**
+ * Implements hook_commerce_payment_gateway_info_alter().
+ */
+function saho_payfast_commerce_payment_gateway_info_alter(array &$definitions): void {
+  if (isset($definitions['payfast'])) {
+    $definitions['payfast']['class'] = PayfastGateway::class;
+    $definitions['payfast']['forms']['offsite-payment'] = PayfastRedirectForm::class;
+  }
+}
+
+/**
+ * Implements hook_menu_local_tasks_alter().
+ *
+ * This tab lists subscriptions of Commerce, which the shop does not use. Our
+ * members have a link to their membership on the account page.
+ */
+function saho_payfast_menu_local_tasks_alter(array &$data): void {
+  foreach (array_keys($data['tabs'][0] ?? []) as $id) {
+    if (str_starts_with($id, 'views_view:view.commerce_user_subscriptions.')) {
+      unset($data['tabs'][0][$id]);
+    }
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+function saho_payfast_cron(): void {
+  $today = date('Y-m-d', \Drupal::time()->getCurrentTime());
+  if (\Drupal::state()->get('saho_payfast.checked') !== $today) {
+    \Drupal::state()->set('saho_payfast.checked', $today);
+    \Drupal::service('saho_payfast.memberships')->daily();
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for user.
+ */
+function saho_payfast_user_update(UserInterface $account): void {
+  if ($account->isBlocked() && $account->original?->isActive()) {
+    _saho_payfast_stop($account);
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_predelete() for user.
+ */
+function saho_payfast_user_predelete(UserInterface $account): void {
+  _saho_payfast_stop($account);
+}
+
+/**
+ * Stops the payments of someone whose account closes.
+ *
+ * When PayFast does not answer, the daily check tries again.
+ */
+function _saho_payfast_stop(UserInterface $account): void {
+  $memberships = \Drupal::service('saho_payfast.memberships');
+  foreach ($memberships->current($account->id()) as $membership) {
+    if ($membership->status() !== ChampionMembership::CANCELLED) {
+      $memberships->cancel($membership);
+    }
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_view() for user.
+ */
+function saho_payfast_user_view(array &$build, UserInterface $account, EntityViewDisplayInterface $display, string $view_mode): void {
+  if ($view_mode === 'full' && $account->id() == \Drupal::currentUser()->id()) {
+    $build['membership'] = [
+      '#type' => 'link',
+      '#title' => t('Your membership'),
+      '#url' => Url::fromRoute('saho_payfast.membership'),
+      '#cache' => ['contexts' => ['user']],
+    ];
+  }
+}
+
+/**
+ * Implements hook_mail().
+ */
+function saho_payfast_mail(string $key, array &$message, array $params): void {
+  $options = ['langcode' => $message['langcode']];
+  $page = Url::fromRoute('saho_payfast.membership', [], ['absolute' => TRUE])->toString();
+  if ($key === 'welcome') {
+    $message['subject'] = t('Your account at the SAHO Shop', [], $options);
+    $message['body'] = [
+      t('Thank you for becoming a member of South African History Online.', [], $options),
+      t('We have made an account for you. Set a password with this link. It works for one day:', [], $options),
+      user_pass_reset_url($params['account']),
+      t('After that, ask for a new link on the login page: @url', ['@url' => Url::fromRoute('user.pass', [], ['absolute' => TRUE])->toString()], $options),
+      t('You can see and cancel your membership here: @url', ['@url' => $page], $options),
+    ];
+    return;
+  }
+
+  $membership = $params['membership'];
+  $formatter = \Drupal::service('date.formatter');
+  $until = (int) $membership->get('paid_until')->value;
+  $names = [
+    '@membership' => $membership->label(),
+    '@until' => $formatter->format($until, 'custom', 'j F Y', 'Africa/Johannesburg'),
+    '@end' => $formatter->format($until + Memberships::GRACE * 86400, 'custom', 'j F Y', 'Africa/Johannesburg'),
+  ];
+  $choose = t('To go on supporting SAHO, choose a membership here: @url', [
+    '@url' => Url::fromUserInput('/champion', ['absolute' => TRUE])->toString(),
+  ], $options);
+  $text = match ($key) {
+    'missed' => [
+      t('We did not receive your membership payment', [], $options),
+      t('PayFast could not collect the payment for your membership, @membership, which was due on @until.', $names, $options),
+      t('This often happens when a card has expired or was replaced. PayFast may try again by itself.', [], $options),
+      t('Your membership stays active until @end. If nothing arrives by then, it ends.', $names, $options),
+      t('To pay with another card, log in and choose your membership again. The new one replaces the old one.', [], $options),
+    ],
+    'reminder' => [
+      t('Your membership ends on @end', $names, $options),
+      t('The payment for your membership, @membership, has still not arrived.', $names, $options),
+      t('Your membership ends on @end, unless the payment arrives before then.', $names, $options),
+      t('To pay with another card, log in and choose your membership again. The new one replaces the old one.', [], $options),
+    ],
+    'ended' => [
+      t('Your membership has ended', [], $options),
+      t('The payment for your membership, @membership, did not arrive, so the membership has ended. No more payments will be taken.', $names, $options),
+      t('Thank you for your support. SAHO stays free to read.', [], $options),
+    ],
+    default => [
+      t('Your membership is cancelled', [], $options),
+      t('We have cancelled your membership, @membership. No more payments will be taken.', $names, $options),
+      t('It stays active until @until, which you have already paid for.', $names, $options),
+      t('Thank you for your support. SAHO stays free to read.', [], $options),
+    ],
+  };
+  $message['subject'] = array_shift($text);
+  $message['body'] = array_merge($text, [$choose]);
+}

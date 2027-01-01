@@ -1,0 +1,12 @@
+services:
+  saho_commerce.basket_wording:
+    class: Drupal\saho_commerce\BasketWording
+    tags:
+      - { name: string_translator, priority: 40 }
+  saho_commerce.rand_formatter:
+    class: Drupal\saho_commerce\RandFormatter
+    decorates: commerce_price.currency_formatter
+    arguments: ['@.inner']
+  saho_commerce.gift:
+    class: Drupal\saho_commerce\Checkout\Gift
+    arguments: ['@entity_type.manager', '@commerce_cart.cart_manager', '@commerce_cart.cart_provider', '@commerce_store.current_store']

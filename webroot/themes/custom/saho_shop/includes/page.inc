@@ -441,13 +441,7 @@ function _saho_shop_get_latest_publications(int $count): array {
  *     price edit invalidates the cached page.
  */
 function _saho_shop_get_champion_prices(): array {
-  // Sensible fallbacks so the tier grid still renders if a variation is
-  // missing or the query fails for any reason.
-  $numbers = [
-    'monthly' => 100,
-    'annual' => 1000,
-    'patron' => 2500,
-  ];
+  $numbers = [];
   $sku_map = [
     'CHAMPION-MONTHLY' => 'monthly',
     'CHAMPION-ANNUAL' => 'annual',
@@ -469,7 +463,7 @@ function _saho_shop_get_champion_prices(): array {
     }
   }
   catch (\Exception $e) {
-    // Commerce missing or query failed - fall back to the defaults above.
+    // Without a price the tier is shown without an amount.
   }
 
   $prices = [];
@@ -480,12 +474,9 @@ function _saho_shop_get_champion_prices(): array {
     ];
   }
   // The annual tier note shows an "about R<x> per month" equivalent.
-  $prices['annual']['monthly_equivalent'] = number_format(
-    (int) round($numbers['annual'] / 12),
-    0,
-    '.',
-    ' '
-  );
+  if (isset($numbers['annual'])) {
+    $prices['annual']['monthly_equivalent'] = number_format((int) round($numbers['annual'] / 12), 0, '.', ' ');
+  }
 
   return [
     'prices' => $prices,

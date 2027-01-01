@@ -1,0 +1,361 @@
+<?php
+
+/**
+ * @file
+ * Prepares data for the templates of the SAHO shop.
+ */
+
+use Drupal\Component\Render\FormattableMarkup;
+use Drupal\commerce_order\Entity\OrderInterface;
+use Drupal\commerce_order\Entity\OrderItemInterface;
+use Drupal\commerce_product\Entity\ProductInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+use Drupal\options\OptionsAllowedValuesInterface;
+use Drupal\saho_commerce\Checkout\Gift;
+use Drupal\saho_commerce\Checkout\Membership;
+use Drupal\saho_commerce\Form\SupportForm;
+use Drupal\taxonomy\TermInterface;
+use Drupal\views\ViewExecutable;
+
+/**
+ * Implements hook_theme().
+ */
+function saho_store_theme(): array {
+  return ['store_basket' => ['render element' => 'form']];
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function saho_store_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $view = $form_state->getBuildInfo()['args'][0] ?? NULL;
+  if (!$view instanceof ViewExecutable || $view->id() !== 'commerce_cart_form' || !$view->result) {
+    return;
+  }
+  $form['#theme'] = ['store_basket'];
+  $form['#view'] = $view;
+  $form['actions']['submit']['#attributes']['data-basket-update'] = '';
+  foreach ($view->result as $index => $row) {
+    $item = $row->_relationship_entities['order_items'];
+    $name = ['@title' => $item->label()];
+    $form['edit_quantity'][$index]['#title'] = t('Quantity of @title', $name);
+    $form['edit_quantity'][$index]['#min'] = 1;
+    // One membership is enough.
+    $form['edit_quantity'][$index]['#access'] = !Membership::isMembership($item) && !Gift::isGift($item);
+    $form['remove_button'][$index]['#attributes']['aria-label'] = t('Remove @title', $name);
+    $given = Gift::isGift($item) ? (int) $item->getUnitPrice()->getNumber() : ($given ?? 0);
+  }
+  foreach (Gift::AMOUNTS as $amount) {
+    $form['gift'][$amount] = [
+      '#type' => 'submit',
+      '#value' => 'R' . $amount,
+      '#name' => 'gift_' . $amount,
+      '#gift' => $amount,
+      '#cart_id' => $view->result[0]->_entity->id(),
+      // Saves changed quantities first, as the button "Update basket" does.
+      '#update_cart' => TRUE,
+      '#submit' => array_merge($form['#submit'], [[Gift::class, 'submit']]),
+      '#attributes' => [
+        'aria-label' => t('Add a gift of R@amount', ['@amount' => $amount]),
+        'aria-pressed' => $given === $amount ? 'true' : 'false',
+      ],
+    ];
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for store_basket.
+ */
+function saho_store_preprocess_store_basket(array &$variables): void {
+  // This has run. The template prints the rest of the form, which would repeat it.
+  unset($variables['form']['#pre_render']);
+  $form = $variables['form'];
+  $order = $form['#view']->result[0]->_entity;
+  $lines = [];
+  $sums = [];
+  $given = NULL;
+  foreach ($form['#view']->result as $index => $row) {
+    $item = $row->_relationship_entities['order_items'];
+    $product = $item->getPurchasedEntity()?->getProduct();
+    $book = $product?->bundle() === 'publication';
+    $gift = Gift::isGift($item);
+    $kind = Membership::isMembership($item) ? 'membership' : ($gift ? 'gift' : 'books');
+    $sums[$kind] = isset($sums[$kind]) ? $sums[$kind]->add($item->getTotalPrice()) : $item->getTotalPrice();
+    $line = [
+      'title' => $item->label(),
+      'href' => $product?->access('view') ? $product->toUrl()->toString() : '',
+      'note' => $book ? (string) ($product->get('field_author')->value ?: $product->get('field_editor')->value) : ($item->getQuantity() > 1 ? (string) t('Quantity: @number', ['@number' => (int) $item->getQuantity()]) : ''),
+      'price' => $item->getTotalPrice(),
+      'cover' => $book ? _saho_store_cover($product, FALSE) : NULL,
+      'quantity' => $kind === 'books' ? $form['edit_quantity'][$index] : NULL,
+      'remove' => $form['remove_button'][$index],
+    ];
+    if ($gift) {
+      $given = $line;
+    }
+    else {
+      $lines[] = $line;
+    }
+  }
+  if ($given) {
+    // The gift comes last.
+    $lines[] = [
+      'note' => (string) (isset($sums['books']) ? t('Once, paid together with your books.') : t('Once.')),
+    ] + $given;
+  }
+  $variables['lines'] = $lines;
+  $variables['sums'] = $sums;
+  $variables['totals'] = \Drupal::service('commerce_order.order_total_summary')->buildTotals($order);
+  $variables['delivery_chosen'] = in_array('shipping', array_column($variables['totals']['adjustments'], 'type'), TRUE);
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_checkout_form.
+ */
+function saho_store_preprocess_commerce_checkout_form(array &$variables): void {
+  $order = \Drupal::routeMatch()->getParameter('commerce_order');
+  if (!$order instanceof OrderInterface) {
+    return;
+  }
+  // The form may have saved a newer copy, with another delivery method.
+  $order = \Drupal::entityTypeManager()->getStorage('commerce_order')->load($order->id());
+  $variables['step'] = $variables['form']['#step_id'] ?? '';
+  // Each part of the page gets a heading.
+  $form = &$variables['form'];
+  foreach (['contact_information', 'shipping_information', 'membership_address', 'payment'] as $part) {
+    if (isset($form[$part]['#title'])) {
+      $form[$part]['#title'] = new FormattableMarkup('<h2>@title</h2>', ['@title' => $form[$part]['#title']]);
+    }
+  }
+  $variables['has_review'] = Membership::hasDelivery($order);
+  $variables['has_membership'] = Membership::item($order) !== NULL;
+  $variables['order'] = [
+    'title' => $variables['has_review'] ? t('Your order') : ($variables['has_membership'] ? t('Your membership') : t('Your gift')),
+    'lines' => array_map(static fn(OrderItemInterface $item): array => [
+      'title' => $item->label(),
+      'quantity' => (int) $item->getQuantity(),
+      'price' => $item->getTotalPrice(),
+    ], $order->getItems()),
+    'totals' => \Drupal::service('commerce_order.order_total_summary')->buildTotals($order),
+  ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for page.
+ */
+function saho_store_preprocess_page(array &$variables): void {
+  if (!$variables['is_front']) {
+    return;
+  }
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $variations = $entity_type_manager->getStorage('commerce_product_variation');
+  $lowest = $variations->getQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->condition('product_id.entity.status', 1)
+    ->condition('price.number', 0, '>')
+    ->sort('price.number')
+    ->range(0, 1)
+    ->execute();
+  $products = $entity_type_manager->getStorage('commerce_product');
+  $newest = $products->getQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->condition('variations.entity.status', 1)
+    ->condition('variations.entity.price.number', 0, '>')
+    ->exists('field_images')
+    ->sort('created', 'DESC')
+    ->range(0, 3)
+    ->execute();
+  $books = $products->loadMultiple($newest);
+  $form = \Drupal::formBuilder()->getForm(SupportForm::class);
+
+  $variables['front'] = [
+    'lowest_price' => $lowest ? $variations->load(reset($lowest))->getPrice() : NULL,
+    'books' => array_map(static fn(ProductInterface $book): array => [
+      'href' => $book->toUrl()->toString(),
+      'title' => $book->label(),
+      'author' => (string) ($book->get('field_author')->value ?: $book->get('field_editor')->value),
+      'price' => $book->getDefaultVariation()?->getPrice(),
+      'cover' => _saho_store_cover($book, FALSE),
+    ], array_values($books)),
+    'support' => $form['#rows'],
+  ];
+  $cache = CacheableMetadata::createFromRenderArray($variables)
+    ->merge(CacheableMetadata::createFromRenderArray($form));
+  foreach ($books as $book) {
+    $cache->addCacheableDependency($book);
+  }
+  $cache->applyTo($variables);
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_product.
+ */
+function saho_store_preprocess_commerce_product(array &$variables): void {
+  $product = $variables['product_entity'];
+  // The page of a membership is the chooser, with that membership chosen.
+  $membership = array_search($product->getDefaultVariation()?->getSku(), SupportForm::MEMBERSHIPS, TRUE);
+  if ($membership && $variables['elements']['#view_mode'] === 'full') {
+    $variables['support'] = [
+      '#theme' => 'saho_support_page',
+      '#form' => \Drupal::formBuilder()->getForm(SupportForm::class, $membership === 'monthly' ? 'monthly' : 'yearly', $membership),
+    ];
+  }
+  if ($product->bundle() !== 'publication') {
+    return;
+  }
+  $text = static fn(string $field): string => trim((string) $product->get($field)->value);
+  $choice = static function (string $field) use ($product, $text): string {
+    $options = \Drupal::service(OptionsAllowedValuesInterface::class)->getAllowedValues($product->getFieldDefinition($field)->getFieldStorageDefinition(), $product);
+    return (string) ($options[$text($field)] ?? '');
+  };
+  // Label, value and address. Rows without a value are left out.
+  $rows = static fn(array $rows): array => array_values(array_map(
+    static fn(array $row): array => array_filter([
+      'label' => (string) $row[0],
+      'value' => $row[1],
+      'href' => $row[2] ?? '',
+    ]),
+    array_filter($rows, static fn(array $row): bool => $row[1] !== ''),
+  ));
+
+  $variation = $product->getDefaultVariation();
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+  $visible_term = static function (string $field) use ($product, $cache): ?TermInterface {
+    $term = $product->get($field)->entity;
+    if (!$term instanceof TermInterface) {
+      return NULL;
+    }
+    $access = $term->access('view', NULL, TRUE);
+    $cache->addCacheableDependency($term)->addCacheableDependency($access);
+    return $access->isAllowed() ? $term : NULL;
+  };
+  $category = $visible_term('field_category');
+  $publisher = $visible_term('field_publisher');
+  $cache->applyTo($variables);
+  $date = $product->get('field_publication_date')->date;
+  $category_link = $category ? _saho_store_books_url($category->id()) : '';
+
+  $variables['book'] = [
+    'url' => $product->toUrl()->toString(),
+    'title' => $product->label(),
+    'subtitle' => $text('field_subtitle'),
+    'author' => $text('field_author'),
+    'editor' => $text('field_editor'),
+    'category' => $category?->label() ?? '',
+    'category_url' => $category_link,
+    'sku' => $variation?->getSku() ?? '',
+    'price' => $variation?->getPrice(),
+    'cover' => _saho_store_cover($product, $variables['elements']['#view_mode'] === 'full'),
+    'facts' => $rows([
+      [t('Author'), $text('field_author')],
+      [t('Editor'), $text('field_editor')],
+      [t('Category'), $category?->label() ?? ''],
+    ]),
+    'details' => $rows([
+      [t('ISBN'), $text('field_isbn')],
+      [t('Publisher'), $publisher?->label() ?? ''],
+      [t('Year'), $text('field_year') ?: ($date?->format('Y') ?? '')],
+      [t('Pages'), $text('field_pages')],
+      [t('Format'), $choice('field_format')],
+      [t('Language'), $choice('field_language')],
+      [t('Category'), $category?->label() ?? '', $category_link],
+    ]),
+  ];
+}
+
+/**
+ * Builds the cover of a book, or nothing when there is no picture.
+ */
+function _saho_store_cover(ProductInterface $product, bool $main): array {
+  $image = $product->get('field_images')->first();
+  // Some old records point to a file that is gone.
+  if (!$image?->entity || !file_exists($image->entity->getFileUri())) {
+    return [];
+  }
+  return [
+    '#theme' => 'image_style',
+    '#style_name' => 'book_cover',
+    '#uri' => $image->entity->getFileUri(),
+    '#width' => $image->width,
+    '#height' => $image->height,
+    // The title stands next to the cover, so the picture adds nothing to read.
+    '#alt' => '',
+    '#attributes' => $main ? ['fetchpriority' => 'high'] : ['loading' => 'lazy'],
+  ];
+}
+
+/**
+ * Address of the catalogue, for one category or for all.
+ */
+function _saho_store_books_url(int|string|null $category = NULL, string $search = ''): string {
+  return Url::fromRoute('view.publications_search.page_1', [], [
+    'query' => array_filter(['search' => $search, 'category' => $category]),
+  ])->toString();
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for saho_donate_page.
+ */
+function saho_store_preprocess_saho_donate_page(array &$variables): void {
+  $variables['support'] = [
+    '#theme' => 'saho_support_page',
+    '#form' => \Drupal::formBuilder()->getForm(SupportForm::class, 'once'),
+  ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for views_view__publications_search.
+ */
+function saho_store_preprocess_views_view__publications_search(array &$variables): void {
+  $input = $variables['view']->getExposedInput();
+  $search = is_string($input['search'] ?? NULL) ? trim($input['search']) : '';
+  $current = is_scalar($input['category'] ?? NULL) ? (string) $input['category'] : '';
+
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $used = $entity_type_manager->getStorage('commerce_product')->getAggregateQuery()
+    ->accessCheck(TRUE)
+    ->condition('type', 'publication')
+    ->condition('status', 1)
+    ->exists('field_category')
+    ->groupBy('field_category')
+    ->execute();
+  $terms = $entity_type_manager->getStorage('taxonomy_term')->loadMultiple(array_column($used, 'field_category_target_id'));
+  $terms = array_filter($terms, static fn(TermInterface $term): bool => $term->access('view'));
+  uasort($terms, static fn(TermInterface $a, TermInterface $b): int => strnatcasecmp($a->label(), $b->label()));
+
+  $scopes = [
+    [
+      'label' => (string) t('All'),
+      'href' => _saho_store_books_url(NULL, $search),
+      'active' => !isset($terms[$current]),
+    ],
+  ];
+  foreach ($terms as $id => $term) {
+    $scopes[] = [
+      'label' => $term->label(),
+      'href' => _saho_store_books_url($id, $search),
+      'active' => (string) $id === $current,
+    ];
+  }
+  $variables['scopes'] = $scopes;
+  $variables['search'] = $search;
+  $variables['category'] = isset($terms[$current]) ? $current : '';
+  $variables['total'] = (int) $variables['view']->total_rows;
+  $variables['#cache']['tags'][] = 'commerce_product_list';
+  $variables['#cache']['tags'][] = 'taxonomy_term_list';
+  $variables['#cache']['contexts'][] = 'url.query_args';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for pager.
+ */
+function saho_store_preprocess_pager(array &$variables): void {
+  $element = $variables['pager']['#element'];
+  $variables['total_pages'] = \Drupal::service('pager.manager')->getPager($element)?->getTotalPages() ?? 0;
+}

@@ -44,17 +44,6 @@
   }
 
   /**
-   * Auto-submit the PayFast redirect form.
-   */
-  Drupal.behaviors.sahoDonateRedirect = {
-    attach: function (context) {
-      once('saho-payfast-redirect', '#saho-payfast-form', context).forEach(function (form) {
-        form.submit();
-      });
-    }
-  };
-
-  /**
    * Snapscan QR overlay: open on button click, close on backdrop/close button.
    * Works for both the donate-pathways block and the page-footer support banner.
    */

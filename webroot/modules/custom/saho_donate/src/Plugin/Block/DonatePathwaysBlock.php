@@ -4,6 +4,7 @@ namespace Drupal\saho_donate\Plugin\Block;
 
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Site\Settings;
+use Drupal\saho_donate\Form\DonateForm;
 
 /**
  * Provides the Donation Pathways block for Layout Builder.
@@ -23,14 +24,14 @@ class DonatePathwaysBlock extends BlockBase {
     return [
       '#theme' => 'saho_donate_pathways_block',
       '#champion_url' => Settings::get('saho_champion_url', 'https://shop.sahistory.org.za/champion'),
-      '#snapscan_url' => Settings::get('saho_snapscan_url', 'https://pos.snapscan.io/qr/WCSC5020'),
+      '#snapscan_url' => Settings::get('saho_snapscan_url', DonateForm::SNAPSCAN_URL),
       // Default ships with the module so the QR renders even when no public
       // file has been uploaded. Operators can override via settings.php with
       // `$settings['saho_snapscan_qr_image'] = '/sites/default/files/...';`.
       '#snapscan_qr_image' => Settings::get('saho_snapscan_qr_image', '/modules/custom/saho_donate/images/snapscan-qr.gif'),
       // PayPal donate-button URL (hosted button). Pulls from settings so the
       // button id can be rotated without a code change.
-      '#paypal_url' => Settings::get('saho_paypal_url', 'https://www.paypal.com/donate?hosted_button_id=CZPNF5PNPW8SL'),
+      '#paypal_url' => Settings::get('saho_paypal_url', DonateForm::PAYPAL_URL),
       '#attached' => [
         'library' => ['saho_donate/donate-page'],
       ],

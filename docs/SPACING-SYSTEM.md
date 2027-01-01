@@ -98,7 +98,7 @@ The 8px baseline grid provides:
 --saho-space-16: 8rem;     /* 128px */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:93-101`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 ### Usage Guide
 
@@ -228,7 +228,7 @@ The 8px baseline grid provides:
 
 ### Button Spacing
 
-**From** `/webroot/themes/custom/saho/src/scss/base/_variables.scss:220-222`:
+**From** `/webroot/themes/custom/saho/css/tokens.css`:
 
 ```css
 /* Button padding */
@@ -313,7 +313,7 @@ The 8px baseline grid provides:
 --saho-grid-gap-default: var(--saho-space-4);  /* 32px STANDARD */
 ```
 
-**File**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss:247`
+**File**: `/webroot/themes/custom/saho/css/tokens.css`
 
 **Example** from `/webroot/themes/custom/saho/components/layout/saho-card-grid/saho-card-grid.css:12-37`:
 
@@ -419,7 +419,7 @@ The 8px baseline grid provides:
 
 ### Block Section Responsive Spacing
 
-**From** `/webroot/themes/custom/saho/src/scss/base/_variables.scss:256-271`:
+**From** `/webroot/themes/custom/saho/css/tokens.css`:
 
 ```css
 /* Block padding (8px baseline grid) */
@@ -728,7 +728,7 @@ The 8px baseline grid provides:
 
 ## References
 
-- **Design Tokens**: `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+- **Design Tokens**: `/webroot/themes/custom/saho/css/tokens.css`
 - **Card Component**: `/webroot/themes/custom/saho/components/content/saho-card/`
 - **Grid Component**: `/webroot/themes/custom/saho/components/layout/saho-card-grid/`
 - **Bootstrap Overrides**: `/webroot/themes/custom/saho/src/scss/_bootswatch.scss`

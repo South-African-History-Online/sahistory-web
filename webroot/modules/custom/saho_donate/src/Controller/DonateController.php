@@ -103,32 +103,6 @@ class DonateController extends ControllerBase {
   }
 
   /**
-   * Renders an auto-submitting hidden form that POSTs to PayFast.
-   *
-   * @return array|\Symfony\Component\HttpFoundation\Response
-   *   Render array or redirect if no payload is found.
-   */
-  public function payfastRedirect(): array|Response {
-    $session = $this->requestStack->getCurrentRequest()->getSession();
-    $payload = $session->get('saho_payfast_payload');
-
-    if (empty($payload)) {
-      return $this->redirect('saho_donate.form');
-    }
-
-    $session->remove('saho_payfast_payload');
-
-    return [
-      '#theme' => 'saho_donate_redirect',
-      '#payfast_url' => $payload['url'],
-      '#fields' => $payload['data'],
-      '#attached' => [
-        'library' => ['saho_donate/donate'],
-      ],
-    ];
-  }
-
-  /**
    * Thank-you page shown after successful PayFast payment.
    *
    * @return array
@@ -160,6 +134,9 @@ class DonateController extends ControllerBase {
 
   /**
    * Handles PayFast ITN (Instant Transaction Notification) POST.
+   *
+   * Gifts are orders now. This and the pages after payment stay for one
+   * release, for people who were at PayFast during the deploy.
    *
    * Validates the source IP and MD5 signature before processing.
    *

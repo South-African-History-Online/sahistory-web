@@ -1,0 +1,34 @@
+{#
+/**
+ * @file
+ * Support chooser: puts the fields of the form in the shared component.
+ *
+ * Available variables:
+ * - form: The form. form['#rows'] holds title, note and price per option.
+ */
+#}
+{% set rows = {} %}
+{% for name in ['give', 'tier', 'pay'] %}
+  {% for key, row in form['#rows'][name] %}
+    {% set html %}{{ include('saho:saho-option-row', row|merge({ input: form[name][key] }), with_context = false) }}{% endset %}
+    {% set rows = rows|merge({ (key): html }) %}
+  {% endfor %}
+{% endfor %}
+{% set give %}{% for key in form['#rows'].give|keys %}{{ rows[key] }}{% endfor %}{% endset %}
+{% set tiers %}{% for key in form['#rows'].tier|keys %}{{ rows[key] }}{% endfor %}{% endset %}
+{% set amounts %}{% for key, label in form.amount['#options'] %}<label>{{ form.amount[key] }}{{ label }}</label>{% endfor %}{% endset %}
+{% set pay_once %}{{ rows.paypal }}{{ rows.snapscan }}{% endset %}
+{{ include('saho:saho-support-chooser', {
+  monthly_price: form['#rows'].give.monthly.price ?? '',
+  paypal_url: form['#paypal_url'],
+  snapscan_url: form['#snapscan_url'],
+  snapscan_qr: form['#snapscan_qr'],
+  give: give,
+  tiers: form['#rows'].tier ? tiers : '',
+  amounts: amounts,
+  other: form.other,
+  payfast: rows.payfast,
+  pay_once: pay_once,
+  submit: form.actions.submit,
+}, with_context = false) }}
+{{ form|without('give', 'tier', 'amount', 'other', 'pay', 'actions') }}

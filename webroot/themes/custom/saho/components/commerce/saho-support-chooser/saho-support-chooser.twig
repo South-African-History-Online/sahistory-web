@@ -1,0 +1,71 @@
+{#
+/**
+ * @file SAHO Support chooser SDC.
+ * props: compact, monthly_price, paypal_url, snapscan_url, snapscan_qr
+ * slots: give, tiers, amounts, other, payfast, pay_once, submit
+ */
+#}
+<div{{ attributes.addClass('saho-support', compact ? 'saho-support--compact') }}>
+  <fieldset class="saho-support__group">
+    <legend>{{ 'How do you want to give?'|t }}</legend>
+    {{ give }}
+  </fieldset>
+  {% if compact %}
+  <div class="saho-support__next">{{ submit }}</div>
+  {% else %}
+
+  {% if monthly_price %}
+    <div class="saho-support__detail saho-support__monthly">
+      <p class="saho-support__amount">{{ '@price a month'|t({'@price': monthly_price}) }}</p>
+      <p>{{ 'You become a SAHO Champion. The payment renews each month until you cancel.'|t }}</p>
+    </div>
+  {% endif %}
+  {% if tiers %}
+    <fieldset class="saho-support__group saho-support__tiers">
+      <legend class="visually-hidden">{{ 'Yearly amount'|t }}</legend>
+      {{ tiers }}
+    </fieldset>
+  {% endif %}
+  <div class="saho-support__detail saho-support__once">
+    <fieldset>
+      <legend>{{ 'Amount, in rand'|t }}</legend>
+      <div class="saho-support__amounts">{{ amounts }}</div>
+    </fieldset>
+    <label>{{ 'Or another amount, R10 or more'|t }}
+      <span class="saho-support__other"><span aria-hidden="true">R</span>{{ other }}</span>
+    </label>
+    <p class="saho-support__dollars">{{ 'PayPal does not take rand. You choose the amount there, in US dollars.'|t }}</p>
+  </div>
+
+  <fieldset class="saho-support__group saho-support__pay">
+    <legend>{{ 'How do you want to pay?'|t }}</legend>
+    {{ payfast }}
+    <div class="saho-support__pay-once">{{ pay_once }}</div>
+  </fieldset>
+  <p class="saho-support__abroad">
+    {{ 'Memberships are paid through PayFast. Giving from outside South Africa?'|t }}
+    <a href="{{ paypal_url }}">{{ 'Give regularly with PayPal'|t }}</a>
+    {{ 'in US dollars. That is a gift without Champion membership.'|t }}
+  </p>
+  <div class="saho-support__detail saho-support__code">
+    <img src="{{ snapscan_qr }}" alt="{{ 'Snapscan code for SAHO'|t }}" width="372" height="372" loading="lazy">
+    <p>{{ 'On a phone, the button below opens the Snapscan app. On a computer, scan this code with the app and enter the amount.'|t }}</p>
+  </div>
+
+  <div class="saho-support__next">
+    <p class="saho-support__summary" aria-live="polite" data-support-summary></p>
+    <div class="saho-support__payfast">
+      {{ submit }}
+      <p class="saho-support__note">{{ "Next: your email address, then PayFast's payment page."|t }}</p>
+    </div>
+    <div class="saho-support__paypal">
+      <a class="saho-support__button" href="{{ paypal_url }}" target="_blank" rel="noopener">{{ 'Continue to PayPal'|t }}</a>
+      <p class="saho-support__note">{{ 'PayPal opens in a new tab.'|t }}</p>
+    </div>
+    <div class="saho-support__snapscan">
+      <a class="saho-support__button" href="{{ snapscan_url }}" data-support-snapscan>{{ 'Open Snapscan'|t }}</a>
+      <p class="saho-support__note">{{ 'You confirm the amount in the Snapscan app.'|t }}</p>
+    </div>
+  </div>
+  {% endif %}
+</div>

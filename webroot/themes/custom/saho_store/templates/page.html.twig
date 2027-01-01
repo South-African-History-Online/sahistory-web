@@ -1,0 +1,90 @@
+{#
+/**
+ * @file
+ * Page frame of the shop: header, content, footer.
+ *
+ * Available variables:
+ * - page.header: The Basket link.
+ * - page.highlighted, page.content: The page itself.
+ * - front: Data for the home page, only there.
+ * - directory: Path of this theme.
+ */
+#}
+{% set home = path('<front>') %}
+{% set here = path('<current>') %}
+{% set champion = here == path('champion_access.champion_page') or here starts with '/product/saho-champion' %}
+{% set links = [
+  { title: 'Books'|t, url: path('view.publications_search.page_1'), current: here starts with '/publications' or (here starts with '/product' and not champion) },
+  { title: 'Become a Champion'|t, url: path('champion_access.champion_page'), current: champion },
+  { title: 'Give once'|t, url: path('saho_donate.form'), current: here starts with path('saho_donate.form') },
+] %}
+
+<header class="store-header">
+  <div class="store-frame store-header__bar">
+    <a class="store-lockup" href="{{ home }}">
+      <img src="{{ file_url(directory ~ '/images/saho-mark.webp') }}" alt="" width="40" height="40">
+      <span>
+        <span class="store-lockup__name">{{ 'SAHO Shop'|t }}</span>
+        <span class="store-lockup__owner">{{ 'South African History Online'|t }}</span>
+      </span>
+    </a>
+    {{ page.header }}
+  </div>
+  <nav class="store-nav" aria-label="{{ 'Shop'|t }}">
+    <ul class="store-frame">
+      {% for link in links %}
+        <li><a href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+</header>
+
+<main id="main-content" class="store-page" tabindex="-1">
+  {{ page.highlighted }}
+  {% if front %}
+    {{ include('@saho_store/home.html.twig', front, with_context = false) }}
+  {% else %}
+    {{ page.content }}
+  {% endif %}
+</main>
+
+<footer class="store-footer">
+  <div class="store-frame store-footer__columns">
+    <div class="store-footer__about">
+      <p class="store-lockup__name">{{ 'SAHO Shop'|t }}</p>
+      <p>{{ 'Every book, membership and gift pays for South African History Online, which is free to read.'|t }}</p>
+    </div>
+    <div>
+      <h2>{{ 'Shop'|t }}</h2>
+      <ul>
+        {% for link in links %}
+          <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+        {% endfor %}
+        <li><a href="{{ path('wall_of_champions.page') }}">{{ 'Wall of Champions'|t }}</a></li>
+        <li><a href="{{ path('commerce_cart.page') }}">{{ 'Basket'|t }}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>{{ 'Help'|t }}</h2>
+      <ul>
+        <li><a href="{{ path('user.page') }}">{{ 'Your orders'|t }}</a></li>
+        <li><a href="https://sahistory.org.za/contact-us">{{ 'Contact'|t }}</a></li>
+        {% if logged_in %}<li><a href="{{ path('user.logout') }}">{{ 'Log out'|t }}</a></li>{% endif %}
+      </ul>
+    </div>
+    <div>
+      <h2>{{ 'SAHO'|t }}</h2>
+      <ul>
+        <li><a href="https://sahistory.org.za">{{ 'The archive, sahistory.org.za'|t }}</a></li>
+        <li><a href="https://sahistory.org.za/policy">{{ 'Copyright and policy'|t }}</a></li>
+        <li><a href="https://facebook.com/sahistoryonline">Facebook</a></li>
+        <li><a href="https://instagram.com/sa_history_online">Instagram</a></li>
+        <li><a href="https://youtube.com/@sahistoryonline1">YouTube</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="store-frame store-footer__legal">
+    <p>© {{ 'now'|date('Y') }} South African History Online · NPO 037-117-NPO</p>
+    <p>{{ 'Payments by PayFast, PayPal and Snapscan'|t }}</p>
+  </div>
+</footer>

@@ -1,0 +1,54 @@
+{#
+/**
+ * @file
+ * Page of one book.
+ *
+ * Available variables:
+ * - book: Prepared in saho_store_preprocess_commerce_product().
+ * - product.body: Description.
+ * - product.variations: Add to basket form.
+ */
+#}
+{# shortcut: the delivery prices are written here by hand, read them from the shipping methods when they start to change. #}
+{% set delivery = [
+  { label: 'South Africa'|t|render, value: 'Collect at SAHO in Cape Town at no cost. Pickup point from R59.95. Courier to your door R150. Pickup point delivery is free on orders of R750 or more.'|t|render },
+  { label: 'Elsewhere'|t|render, value: 'R350 for a small parcel up to 2 kg. For a larger order we email a quote before you pay.'|t|render },
+  { label: 'Payment'|t|render, value: 'PayFast, in rand, by card or instant EFT.'|t|render },
+] %}
+{% set delivery_link %}<a href="#delivery">{{ 'Delivery outside South Africa'|t }}</a>{% endset %}
+<article class="store-book">
+  <div class="store-book__head">
+    <nav class="store-breadcrumb" aria-label="{{ 'Breadcrumb'|t }}">
+      <a href="{{ path('view.publications_search.page_1') }}">{{ 'Books'|t }}</a> /
+      {% if book.category %}<a href="{{ book.category_url }}">{{ book.category }}</a> /{% endif %}
+      <span aria-current="page">{{ book.title }}</span>
+    </nav>
+    {{ include('saho:saho-record-header', { type: 'publication', reference: book.sku, title: book.title, facts: book.facts }, with_context = false) }}
+  </div>
+  <div class="store-book__columns">
+    {{ include('saho:saho-buy-box', {
+      label: 'Buy this book'|t|render,
+      price: book.price|commerce_price_format,
+      notes: book.price ? [
+        'Delivered in South Africa from R59.95, or collected in Cape Town at no cost.'|t|render,
+        'Pay in rand through PayFast, by card or instant EFT.'|t|render,
+      ] : ['This book is not for sale at the moment.'|t|render],
+      cover: book.cover,
+      form: book.price ? product.variations : '',
+      more: book.price ? delivery_link : '',
+      attributes: create_attribute({ class: ['store-book__buy'] }),
+    }, with_context = false) }}
+    <div class="store-book__text">
+      <div class="store-prose">
+        {% if book.subtitle %}<p class="store-book__subtitle">{{ book.subtitle }}</p>{% endif %}
+        {{ product.body }}
+      </div>
+      <div id="delivery">
+        {{ include('saho:saho-metadata-block', { title: 'Delivery and payment'|t|render, items: delivery }, with_context = false) }}
+      </div>
+      {% if book.details %}
+        {{ include('saho:saho-metadata-block', { title: 'Publication details'|t|render, items: book.details }, with_context = false) }}
+      {% endif %}
+    </div>
+  </div>
+</article>

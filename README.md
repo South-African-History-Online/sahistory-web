@@ -140,7 +140,7 @@ font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'He
 
 ### Implementation Notes
 
-- CSS custom properties are defined in `/webroot/themes/custom/saho/src/scss/base/_variables.scss`
+- CSS custom properties are defined in `/webroot/themes/custom/saho/css/tokens.css`
 - Modern components use CSS Grid and Flexbox for layouts
 - Fluid typography scales smoothly between breakpoints using `clamp()`
 - Interactive elements have clear hover, focus, and active states

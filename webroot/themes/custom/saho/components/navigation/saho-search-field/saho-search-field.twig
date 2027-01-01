@@ -1,6 +1,6 @@
 {#
 /**
- * @file SAHO Search field SDC. props: placeholder, action, size, button_label, scopes[], input_name, value
+ * @file SAHO Search field SDC. props: placeholder, action, size, button_label, scopes[], scope_links[], input_name, value
  * The site search view exposes its filter as "search_api_fulltext", hence the default.
  */
 #}
@@ -16,6 +16,7 @@
     <label class="visually-hidden" for="{{ field_id }}">{{ placeholder }}</label>
     <input class="saho-search__input" id="{{ field_id }}" type="search" name="{{ input_name|default('search_api_fulltext') }}" value="{{ value|default('') }}" placeholder="{{ placeholder|default('Search people, events, places, dates…') }}"{% if suggest_scope %} data-suggest-scope="{{ suggest_scope }}"{% endif %} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
     <button class="saho-search__submit" type="submit">{{ button_label|default('Search') }}</button>
+    {% for name, kept in hidden %}<input type="hidden" name="{{ name }}" value="{{ kept }}" />{% endfor %}
   </form>
   {% if scopes %}
     <div class="saho-search__scopes" data-saho-scopes role="group" aria-label="Search scope">
@@ -23,5 +24,12 @@
         <button type="button" class="saho-search__scope{{ loop.first ? ' is-active' : '' }}" data-scope="{{ s }}">{{ s }}</button>
       {% endfor %}
     </div>
+  {% endif %}
+  {% if scope_links %}
+    <ul class="saho-search__scopes">
+      {% for s in scope_links %}
+        <li><a class="saho-search__scope{{ s.active ? ' is-active' }}" href="{{ s.href }}"{% if s.active %} aria-current="true"{% endif %}>{{ s.label }}</a></li>
+      {% endfor %}
+    </ul>
   {% endif %}
 </div>

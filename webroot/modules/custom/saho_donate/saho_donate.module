@@ -7,6 +7,7 @@
 
 use Drupal\commerce_recurring\BillingPeriod;
 use Drupal\Core\Entity\FieldableEntityInterface;
+use Drupal\saho_donate\Form\DonateForm;
 
 /**
  * Implements hook_theme().
@@ -19,12 +20,6 @@ function saho_donate_theme(): array {
         'pathways_block' => [],
       ],
     ],
-    'saho_donate_redirect' => [
-      'variables' => [
-        'payfast_url' => '',
-        'fields' => [],
-      ],
-    ],
     'saho_donate_thankyou' => [
       'variables' => [],
     ],
@@ -34,9 +29,9 @@ function saho_donate_theme(): array {
     'saho_donate_pathways_block' => [
       'variables' => [
         'champion_url' => 'https://shop.sahistory.org.za/champion',
-        'snapscan_url' => 'https://pos.snapscan.io/qr/WCSC5020',
+        'snapscan_url' => DonateForm::SNAPSCAN_URL,
         'snapscan_qr_image' => '/sites/default/files/saho_snapscan.gif',
-        'paypal_url' => 'https://www.paypal.com/donate?hosted_button_id=CZPNF5PNPW8SL',
+        'paypal_url' => DonateForm::PAYPAL_URL,
       ],
     ],
     'saho_champion_tiers_block' => [
@@ -44,9 +39,6 @@ function saho_donate_theme(): array {
         'monthly_url' => 'https://shop.sahistory.org.za/product/saho-champion-monthly-support',
         'annual_url' => 'https://shop.sahistory.org.za/product/saho-champion-annual-support',
         'patron_url' => 'https://shop.sahistory.org.za/product/saho-champion-patron-support',
-        'monthly_price' => '100',
-        'annual_price' => '1,000',
-        'patron_price' => '2,500',
         'donate_url' => 'https://sahistory.org.za/donate#donate-form',
       ],
     ],

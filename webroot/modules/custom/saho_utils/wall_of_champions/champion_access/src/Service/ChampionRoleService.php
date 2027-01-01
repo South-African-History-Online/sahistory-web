@@ -111,6 +111,13 @@ class ChampionRoleService {
       return;
     }
 
+    // The role follows the membership of someone who has one. Without this, the
+    // orders of an ended membership would give the role back at every login.
+    if ($this->entityTypeManager->hasDefinition('saho_membership')
+      && $this->entityTypeManager->getStorage('saho_membership')->loadByProperties(['uid' => $user->id()])) {
+      return;
+    }
+
     $order_storage = $this->entityTypeManager->getStorage('commerce_order');
     $order_ids = $order_storage->getQuery()
       ->condition('uid', $user->id())
