@@ -65,24 +65,6 @@ function saho_commerce_form_alter(array &$form, FormStateInterface $form_state, 
       // of the guest, who could then open this page only once.
       \Drupal::service('commerce_cart.cart_session')->addCartId($order->id(), CartSessionInterface::COMPLETED);
     }
-    if (isset($form['completion_register']['pass'])) {
-      // Someone who has just paid needs no more than a name and a password.
-      $account = &$form['completion_register'];
-      $account['name']['#title'] = t('Name');
-      $account['name']['#required'] = TRUE;
-      $account['name']['#attributes']['autocomplete'] = 'username';
-      unset($account['name']['#description'], $account['pass']['#description']);
-      $extra = [
-        'user_picture',
-        'field_champion_testimonial',
-        'field_first_name',
-        'field_last_name',
-        'field_champion_wall_opt_in',
-      ];
-      foreach ($extra as $field) {
-        $account[$field]['#access'] = FALSE;
-      }
-    }
   }
   if ($form['#step_id'] === 'complete' && $membership) {
     $form['membership'] = [

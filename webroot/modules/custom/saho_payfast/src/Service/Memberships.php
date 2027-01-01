@@ -268,6 +268,7 @@ class Memberships {
     $order = $order_storage->load((int) ($data['custom_int1'] ?? 0));
     if (!$order instanceof OrderInterface) {
       $this->logger->critical('PayFast payment @id belongs to no order.', ['@id' => $data['pf_payment_id']]);
+      $this->stop((string) ($data['token'] ?? ''));
       return;
     }
     $token = (string) ($data['token'] ?? '');
@@ -448,7 +449,8 @@ class Memberships {
   protected function billed(array $data): int {
     $now = $this->time->getCurrentTime();
     $date = \DateTimeImmutable::createFromFormat('Y-m-d H:i', ($data['billing_date'] ?? '') . ' 12:00', new \DateTimeZone('Africa/Johannesburg'));
-    return $date ? min($date->getTimestamp(), $now) : $now;
+    $time = $date ? $date->getTimestamp() : $now;
+    return $time > $now - 7 * self::DAY ? min($time, $now) : $now;
   }
 
   /**
