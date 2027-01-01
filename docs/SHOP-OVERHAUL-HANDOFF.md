@@ -23,6 +23,7 @@ Updated 31 December 2026.
 
 - The switch: `saho_store` is the default theme (#808), with care for the pages without a mock-up: account, orders, Wall of Champions, texts. Open as a draft. It must go live together with #804 and #806.
 - Leftovers: slider, blog, wishlist, Font Awesome and US dollar are out of the shop's configuration (#810). Open as a draft.
+- Gift amounts: Snapscan opens with the chosen amount, and PayPal is offered in US dollars without an amount (#814). Open as a draft.
 
 **In progress**
 
@@ -39,7 +40,6 @@ Updated 31 December 2026.
 - The mock-up footer links to a Delivery page. It does not exist yet, so the link is left out.
 - The shop's contact form and site address in configuration are the placeholder `admin@example.com`.
 
-- Whether the PayPal button offers a regular gift, as the chooser says, needs a check in the PayPal account.
 
 - Books without a weight count as 0 g, so the weight limits of the delivery methods never apply to them. The weights need to be filled in on the books.
 
@@ -55,6 +55,7 @@ Updated 31 December 2026.
 - A gift goes in the normal basket (order item type `donation`), so it is paid together with whatever else is there. An order-wide coupon would also lower a gift.
 - The old theme shows a gift without its name, so the switch to the new theme belongs in the same release.
 - Remove one release after gifts as orders: `/donate/notify`, `/donate/thank-you`, `/donate/cancelled` and `PayfastCredentials`.
+- PayPal takes no rand, and our PayPal button ignores an amount in its address (checked 2027-01-01). The mock-ups say "in your own currency"; the shop says US dollars, because that is the only currency the button shows. It does offer a monthly gift.
 - The PayPal and Snapscan addresses are constants in `DonateForm`; `settings.php` can override them.
 - Remove with the old theme: in `DonateController::page()`, the form and the pathways block, which the new theme does not use.
 

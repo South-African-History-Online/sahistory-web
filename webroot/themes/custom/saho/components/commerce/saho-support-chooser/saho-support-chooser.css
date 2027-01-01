@@ -272,13 +272,27 @@
   max-width: 320px;
 }
 
+/* PayPal takes no rand. The amounts keep their space, so the page does not jump. */
+.saho-support__once {
+  position: relative;
+}
+
+.saho-support__dollars {
+  position: absolute;
+  inset: var(--space-4);
+}
+
+.saho-support:has([value="paypal"]:checked) .saho-support__once > :not(.saho-support__dollars) {
+  visibility: hidden;
+}
+
 /* Only what fits the choice. A browser without :has() shows every part. */
 .saho-support:not(:has([value="monthly"]:checked)) .saho-support__monthly,
 .saho-support:not(:has([value="yearly"]:checked)) .saho-support__tiers,
 .saho-support:not(:has([value="once"]:checked)) :is(.saho-support__once, .saho-support__pay-once, .saho-support__code, .saho-support__paypal, .saho-support__snapscan),
 .saho-support:has([value="once"]:checked) .saho-support__abroad,
 .saho-support:not(:has([value="snapscan"]:checked)) :is(.saho-support__code, .saho-support__snapscan),
-.saho-support:not(:has([value="paypal"]:checked)) .saho-support__paypal,
+.saho-support:not(:has([value="paypal"]:checked)) :is(.saho-support__paypal, .saho-support__dollars),
 .saho-support:has([value="once"]:checked):not(:has([value="payfast"]:checked)) .saho-support__payfast {
   display: none;
 }

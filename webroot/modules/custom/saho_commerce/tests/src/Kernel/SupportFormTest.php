@@ -106,9 +106,15 @@ class SupportFormTest extends CartKernelTestBase {
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '9'])->getErrors());
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '-50'])->getErrors());
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '12.5'])->getErrors());
-    foreach (['paypal' => DonateForm::PAYPAL_URL, 'snapscan' => DonateForm::SNAPSCAN_URL] as $pay => $url) {
-      $this->assertSame($url, $this->submit(['give' => 'once', 'pay' => $pay])->getResponse()->getTargetUrl());
-    }
+
+    // Snapscan gets the amount in cents. PayPal takes no rand, so none is sent
+    // and a wrong one does not matter.
+    $away = fn(string $pay, string $other): string => $this
+      ->submit(['give' => 'once', 'amount' => '200', 'pay' => $pay, 'other' => $other])
+      ->getResponse()->getTargetUrl();
+    $this->assertSame(DonateForm::SNAPSCAN_URL . '?amount=20000', $away('snapscan', ''));
+    $this->assertSame(DonateForm::SNAPSCAN_URL . '?amount=3500', $away('snapscan', '35'));
+    $this->assertSame(DonateForm::PAYPAL_URL, $away('paypal', '9'));
   }
 
   /**

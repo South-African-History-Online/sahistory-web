@@ -17,6 +17,7 @@ use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Site\Settings;
+use Drupal\Core\Url;
 use Drupal\saho_commerce\Checkout\Gift;
 use Drupal\saho_donate\Form\DonateForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -123,7 +124,7 @@ class SupportForm extends FormBase {
       ],
       'paypal' => [
         'title' => $this->t('PayPal'),
-        'note' => $this->t('For supporters abroad, in your own currency.'),
+        'note' => $this->t('For supporters abroad, in US dollars.'),
         'say' => 'PayPal',
       ],
       'snapscan' => [
@@ -188,7 +189,7 @@ class SupportForm extends FormBase {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     $other = (string) $form_state->getValue('other');
     $range = ['min_range' => DonateForm::MINIMUM, 'max_range' => DonateForm::MAXIMUM];
-    if ($form_state->getValue('give') === 'once' && $other !== '' && filter_var($other, FILTER_VALIDATE_INT, ['options' => $range]) === FALSE) {
+    if ($form_state->getValue('give') === 'once' && $form_state->getValue('pay') !== 'paypal' && $other !== '' && filter_var($other, FILTER_VALIDATE_INT, ['options' => $range]) === FALSE) {
       $form_state->setErrorByName('other', $this->t('Enter a whole amount of R@min or more.', ['@min' => DonateForm::MINIMUM]));
     }
   }
@@ -199,13 +200,16 @@ class SupportForm extends FormBase {
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $give = $form_state->getValue('give');
     if ($give === 'once') {
+      $amount = (int) ($form_state->getValue('other') ?: $form_state->getValue('amount'));
+      // Snapscan counts in cents. PayPal takes no rand and ignores an amount.
+      $snapscan = Url::fromUri($form['#snapscan_url'], ['query' => ['amount' => $amount * 100]])->toString();
       // The buttons for these are links, but the Enter key still sends the form.
-      $elsewhere = ['paypal' => $form['#paypal_url'], 'snapscan' => $form['#snapscan_url']][$form_state->getValue('pay')] ?? NULL;
+      $elsewhere = ['paypal' => $form['#paypal_url'], 'snapscan' => $snapscan][$form_state->getValue('pay')] ?? NULL;
       if ($elsewhere) {
         $form_state->setResponse(new TrustedRedirectResponse($elsewhere));
         return;
       }
-      $cart = $this->gift->add((int) ($form_state->getValue('other') ?: $form_state->getValue('amount')));
+      $cart = $this->gift->add($amount);
       $form_state->setRedirect('commerce_checkout.form', ['commerce_order' => $cart->id()]);
       return;
     }
