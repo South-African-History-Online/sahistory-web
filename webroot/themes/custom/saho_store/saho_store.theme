@@ -6,12 +6,15 @@
  */
 
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\Unicode;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\image\Entity\ImageStyle;
 use Drupal\options\OptionsAllowedValuesInterface;
 use Drupal\saho_commerce\Checkout\Gift;
 use Drupal\saho_commerce\Checkout\Membership;
@@ -140,6 +143,89 @@ function saho_store_preprocess_commerce_checkout_form(array &$variables): void {
     ], $order->getItems()),
     'totals' => \Drupal::service('commerce_order.order_total_summary')->buildTotals($order),
   ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for html.
+ *
+ * The icons, and what a shared link shows.
+ */
+function saho_store_preprocess_html(array &$variables): void {
+  $front = \Drupal::service('path.matcher')->isFrontPage();
+  if ($front) {
+    $variables['head_title'] = ['title' => 'SAHO Shop', 'name' => 'South African History Online'];
+  }
+  $route = \Drupal::routeMatch();
+  $name = $front ? '<front>' : $route->getRouteName();
+  $texts = [
+    '<front>' => t('South African History Online is free to read. This shop is how readers pay for it.'),
+    'view.publications_search.page_1' => t('Histories, memoirs, poetry and photography from South African History Online.'),
+    'champion_access.champion_page' => t('South African History Online is free to read, and paid for by its readers.'),
+    'saho_donate.form' => t('The archive is free to read and is paid for by its readers. Choose how you want to give, then how you want to pay.'),
+    'wall_of_champions.page' => t('These Champions keep South African history free to read. Thank you.'),
+  ];
+  $files = \Drupal::service('file_url_generator');
+  $images = \Drupal::theme()->getActiveTheme()->getPath() . '/images/';
+  $title = (string) ($variables['head_title']['title'] ?? 'SAHO Shop');
+  $text = (string) ($texts[$name] ?? t('Every book, membership and gift pays for South African History Online, which is free to read.'));
+  $url = isset($texts[$name]) ? Url::fromRoute($name)->setAbsolute()->toString() : '';
+  $picture = $files->generateAbsoluteString($images . 'share.png');
+  $alt = 'SAHO Shop, South African History Online';
+
+  $cache = CacheableMetadata::createFromRenderArray($variables)->addCacheContexts(['route']);
+  $product = $route->getParameter('commerce_product');
+  if ($name === 'entity.commerce_product.canonical' && $product instanceof ProductInterface) {
+    $cache->addCacheableDependency($product);
+    $url = $product->toUrl()->setAbsolute()->toString();
+    if ($product->bundle() !== 'publication') {
+      $text = (string) $texts['champion_access.champion_page'];
+    }
+    else {
+      // A space for each tag keeps the words of two paragraphs apart.
+      $body = Html::decodeEntities(strip_tags(str_replace('<', ' <', (string) $product->get('body')->value)));
+      $body = trim((string) preg_replace('/\s+/u', ' ', $body));
+      $text = $body ? Unicode::truncate($body, 200, TRUE, TRUE) : $text;
+      $cover = _saho_store_cover($product, FALSE);
+      $style = ImageStyle::load('share_card');
+      if ($cover && $style) {
+        $cache->addCacheableDependency($style);
+        $picture = $style->buildUrl($cover['#uri']);
+        $alt = Html::decodeEntities((string) t('Cover of @title', ['@title' => $title]));
+      }
+    }
+  }
+  $cache->applyTo($variables);
+
+  $meta = [
+    ['name' => 'description', 'content' => $text],
+    ['property' => 'og:site_name', 'content' => 'SAHO Shop'],
+    ['property' => 'og:type', 'content' => 'website'],
+    ['property' => 'og:title', 'content' => $title],
+    ['property' => 'og:description', 'content' => $text],
+    ['property' => 'og:url', 'content' => $url],
+    ['property' => 'og:image', 'content' => $picture],
+    ['property' => 'og:image:width', 'content' => '1200'],
+    ['property' => 'og:image:height', 'content' => '630'],
+    ['property' => 'og:image:alt', 'content' => $alt],
+    ['name' => 'twitter:card', 'content' => 'summary_large_image'],
+  ];
+  foreach (array_filter($meta, static fn(array $tag): bool => $tag['content'] !== '') as $tag) {
+    $variables['#attached']['html_head'][] = [
+      ['#tag' => 'meta', '#attributes' => $tag],
+      'saho_store_' . ($tag['property'] ?? $tag['name']),
+    ];
+  }
+  foreach ([
+    [
+      'rel' => 'icon',
+      'type' => 'image/png',
+      'sizes' => '192x192',
+      'href' => $files->generateString($images . 'icon-192.png'),
+    ],
+    ['rel' => 'apple-touch-icon', 'href' => $files->generateString($images . 'apple-touch-icon.png')],
+  ] as $link) {
+    $variables['#attached']['html_head'][] = [['#tag' => 'link', '#attributes' => $link], 'saho_store_' . $link['rel']];
+  }
 }
 
 /**
