@@ -245,6 +245,7 @@ class SupportForm extends FormBase {
   protected function memberships(): array {
     $keys = array_flip(self::MEMBERSHIPS);
     $found = [];
+    /** @var \Drupal\commerce_product\Entity\ProductVariationInterface[] $variations */
     $variations = $this->entityTypeManager->getStorage('commerce_product_variation')
       ->loadByProperties(['sku' => array_values(self::MEMBERSHIPS), 'status' => 1]);
     foreach ($variations as $variation) {

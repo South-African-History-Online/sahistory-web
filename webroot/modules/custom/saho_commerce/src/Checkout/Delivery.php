@@ -209,7 +209,9 @@ class Delivery extends ShippingInformation {
    * Tells what kind of delivery a method is.
    */
   protected static function kind(string $method_id): string {
-    $name = (string) \Drupal::entityTypeManager()->getStorage('commerce_shipping_method')->load($method_id)?->getName();
+    /** @var \Drupal\commerce_shipping\Entity\ShippingMethodInterface|null $method */
+    $method = \Drupal::entityTypeManager()->getStorage('commerce_shipping_method')->load($method_id);
+    $name = (string) $method?->getName();
     foreach (self::KINDS as $kind => $start) {
       if (str_starts_with($name, $start)) {
         return $kind;
@@ -274,7 +276,7 @@ class Delivery extends ShippingInformation {
    */
   protected function canCalculateRates(ProfileInterface $profile) {
     // Prices depend on the country only.
-    return (bool) $profile->get('address')->country_code;
+    return !empty($profile->get('address')->getValue()[0]['country_code']);
   }
 
 }
