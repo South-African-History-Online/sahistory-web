@@ -30,7 +30,7 @@ class PayfastGateway extends OffsiteRedirect {
   /**
    * {@inheritdoc}
    */
-  public function onNotify(Request $request) {
+  public function onNotify(Request $request): Response {
     $data = $request->request->all();
     $api = \Drupal::service('saho_payfast.api');
     $logger = \Drupal::logger('saho_payfast');

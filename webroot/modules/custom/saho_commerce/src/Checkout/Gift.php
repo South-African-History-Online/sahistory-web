@@ -46,6 +46,7 @@ class Gift {
         $this->cartManager->removeOrderItem($cart, $item, FALSE);
       }
     }
+    /** @var \Drupal\commerce_order\Entity\OrderItemInterface $gift */
     $gift = $this->entityTypeManager->getStorage('commerce_order_item')->create([
       'type' => 'donation',
       'title' => (string) t('A gift to SAHO'),
