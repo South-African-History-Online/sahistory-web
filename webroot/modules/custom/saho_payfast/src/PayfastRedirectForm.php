@@ -26,7 +26,9 @@ class PayfastRedirectForm extends PaymentOffsiteForm {
     /** @var \Drupal\commerce_payment\Entity\PaymentInterface $payment */
     $payment = $this->entity;
     $order = $payment->getOrder();
-    $settings = $payment->getPaymentGateway()->getPlugin()->getConfiguration();
+    /** @var \Drupal\commerce_payment\Plugin\Commerce\PaymentGateway\OffsitePaymentGatewayInterface $plugin */
+    $plugin = $payment->getPaymentGateway()->getPlugin();
+    $settings = $plugin->getConfiguration();
     $host = $settings['mode'] === 'test' ? 'sandbox' : 'www';
 
     $data = [
@@ -34,7 +36,7 @@ class PayfastRedirectForm extends PaymentOffsiteForm {
       'merchant_key' => $settings['merchant_key'],
       'return_url' => $form['#return_url'],
       'cancel_url' => $form['#cancel_url'],
-      'notify_url' => $payment->getPaymentGateway()->getPlugin()->getNotifyUrl()->toString(),
+      'notify_url' => $plugin->getNotifyUrl()->toString(),
       'm_payment_id' => $order->id(),
       'amount' => $this->number($payment->getAmount()->getNumber()),
       'item_name' => 'Order ID: ' . $order->id(),

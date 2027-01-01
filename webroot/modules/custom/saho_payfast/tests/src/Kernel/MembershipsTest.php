@@ -18,6 +18,7 @@ use Drupal\commerce_product\Entity\Product;
 use Drupal\commerce_product\Entity\ProductVariation;
 use Drupal\saho_commerce\Form\SupportForm;
 use Drupal\saho_payfast\Entity\ChampionMembership;
+use Drupal\saho_payfast\PayfastRedirectForm;
 use Drupal\Tests\commerce_order\Kernel\OrderKernelTestBase;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
@@ -455,7 +456,7 @@ class MembershipsTest extends OrderKernelTestBase {
 
     $this->assertSame(200, $this->notify($order));
     $this->assertSame('completed', $this->reload($order)->getState()->getId());
-    $this->assertFalse(user_load_by_mail('guest@example.com'));
+    $this->assertNull($this->guest());
 
     // With a membership in the same order, only the membership repeats.
     $order = $this->order('monthly', 'guest@example.com');
@@ -480,6 +481,7 @@ class MembershipsTest extends OrderKernelTestBase {
     ]);
     $plugin = $this->container->get('plugin_form.factory')
       ->createInstance(PaymentGateway::load('payfast')->getPlugin(), 'offsite-payment');
+    $this->assertInstanceOf(PayfastRedirectForm::class, $plugin);
     $plugin->setEntity($payment);
     $form = $plugin->buildConfigurationForm([
       '#return_url' => 'https://example.com/return',
