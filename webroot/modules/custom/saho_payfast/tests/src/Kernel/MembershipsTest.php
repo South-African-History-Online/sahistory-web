@@ -456,7 +456,7 @@ class MembershipsTest extends OrderKernelTestBase {
 
     $this->assertSame(200, $this->notify($order));
     $this->assertSame('completed', $this->reload($order)->getState()->getId());
-    $this->assertFalse(user_load_by_mail('guest@example.com'));
+    $this->assertNull($this->guest());
 
     // With a membership in the same order, only the membership repeats.
     $order = $this->order('monthly', 'guest@example.com');
