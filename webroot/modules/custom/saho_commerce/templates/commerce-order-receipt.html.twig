@@ -1,0 +1,31 @@
+{#
+/**
+ * @file
+ * The receipt. Simple tags, because it is sent as plain text too.
+ *
+ * Available variables:
+ * - order_entity: The order.
+ * - totals: The subtotal, adjustments and total.
+ * - membership: How often a membership is paid: "monthly", "yearly" or NULL.
+ * - delivery: The name of the delivery method, if there is one.
+ * - address: Lines of the address, if there is one.
+ */
+#}
+<p>{{ 'Thank you for supporting South African History Online.'|t }}</p>
+<p>{{ 'Order number: @number'|t({'@number': order_entity.getOrderNumber}) }}<br>
+{{ 'Date: @date'|t({'@date': (order_entity.getPlacedTime ?: order_entity.getCreatedTime)|format_date('custom', 'j F Y', 'Africa/Johannesburg')}) }}</p>
+<p style="border-top:1px solid #bdb9a6;border-bottom:1px solid #bdb9a6;padding:12px 0;">{% for item in order_entity.getItems %}{{ item.getQuantity|number_format }} x {{ item.label }}: {{ item.getTotalPrice|commerce_price_format }}<br>
+{% endfor %}{% for adjustment in totals.adjustments %}{{ adjustment.label }}: {{ adjustment.total|commerce_price_format }}<br>
+{% endfor %}<span style="font-weight:bold;">{{ 'Total: @total'|t({'@total': order_entity.getTotalPrice|commerce_price_format}) }}</span></p>
+{% if address %}
+<p>{{ delivery ? 'Delivery: @method'|t({'@method': delivery}) : 'We will send your book to:'|t }}<br>
+{% for line in address %}{{ line }}<br>
+{% endfor %}</p>
+{% elseif delivery %}
+<p>{{ 'Delivery: @method'|t({'@method': delivery}) }}</p>
+{% endif %}
+{% if membership %}
+<p>{{ membership == 'monthly' ? 'Your membership renews every month until you cancel.'|t : 'Your membership renews every year until you cancel.'|t }}<br>
+{{ 'See or cancel it here:'|t }} {{ url('saho_payfast.membership') }}</p>
+{% endif %}
+<p>{{ 'Any questions? Reply to this email.'|t }}</p>

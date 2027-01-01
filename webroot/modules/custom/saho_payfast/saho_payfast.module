@@ -5,6 +5,7 @@
  * Recurring Champion memberships through PayFast.
  */
 
+use Drupal\commerce_order\Entity\OrderType;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Url;
 use Drupal\saho_payfast\Entity\ChampionMembership;
@@ -147,6 +148,12 @@ function saho_payfast_mail(string $key, array &$message, array $params): void {
       t('Thank you for your support. SAHO stays free to read.', [], $options),
     ],
   };
+  // Staff who get the receipts hear about this too. Never about the welcome,
+  // which has a link to log in.
+  $copy = OrderType::load('default')?->getReceiptBcc();
+  if ($copy) {
+    $message['headers']['Bcc'] = $copy;
+  }
   $message['subject'] = array_shift($text);
   $message['body'] = array_merge($text, [$choose]);
 }

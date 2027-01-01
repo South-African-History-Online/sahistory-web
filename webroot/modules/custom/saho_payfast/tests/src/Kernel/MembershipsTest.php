@@ -8,6 +8,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Test\AssertMailTrait;
 use Drupal\commerce_order\Entity\Order;
+use Drupal\commerce_order\Entity\OrderType;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItem;
 use Drupal\commerce_order\Entity\OrderItemType;
@@ -104,6 +105,7 @@ class MembershipsTest extends OrderKernelTestBase {
     $this->installEntitySchema('saho_membership');
     $this->installConfig(['commerce_payment', 'commerce_checkout']);
     $this->container->get('commerce_price.currency_importer')->import('ZAR');
+    OrderType::load('default')->setSendReceipt(TRUE)->setReceiptBcc('staff@example.com')->save();
     // The first account skips all access rules.
     $this->createUser();
     Role::create(['id' => 'champion', 'label' => 'Champion'])->save();
@@ -207,6 +209,10 @@ class MembershipsTest extends OrderKernelTestBase {
     $this->assertEquals($account->id(), $order->getCustomerId());
     $this->assertTrue($account->hasRole('champion'));
     $this->assertCount(1, $this->getMails(['key' => 'welcome']));
+    $this->assertArrayNotHasKey('Bcc', $this->getMails(['key' => 'welcome'])[0]['headers']);
+    $receipt = $this->getMails(['key' => 'order_receipt'])[0];
+    $this->assertSame('staff@example.com', $receipt['headers']['Bcc']);
+    $this->assertStringContainsString('renews every month until you cancel', preg_replace('/\s+/', ' ', $receipt['body']));
     $membership = $this->membership('tok-1');
     $this->assertSame('28 Feb 2027', $this->until($membership));
 
@@ -231,6 +237,7 @@ class MembershipsTest extends OrderKernelTestBase {
     $this->notify($order, ['token' => 'tok-1', 'payment_status' => 'CANCELLED', 'pf_payment_id' => '']);
     $this->assertSame('cancelled', $this->membership('tok-1')->status());
     $this->assertCount(1, $this->getMails(['key' => 'cancelled']));
+    $this->assertSame('staff@example.com', $this->getMails(['key' => 'cancelled'])[0]['headers']['Bcc']);
     $this->daily('2027-03-30');
     $this->assertSame('cancelled', $this->membership('tok-1')->status());
     $this->assertTrue($this->isChampion($account));
