@@ -25,6 +25,47 @@ function saho_commerce_theme(): array {
 }
 
 /**
+ * Implements hook_theme_registry_alter().
+ */
+function saho_commerce_theme_registry_alter(array &$registry): void {
+  // In the module, because the theme of staff renders a receipt sent again.
+  if (isset($registry['commerce_order_receipt'])) {
+    $registry['commerce_order_receipt']['path'] = \Drupal::service('extension.list.module')->getPath('saho_commerce') . '/templates';
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_order_receipt.
+ */
+function saho_commerce_preprocess_commerce_order_receipt(array &$variables): void {
+  /** @var \Drupal\commerce_order\Entity\OrderInterface $order */
+  $order = $variables['order_entity'];
+  $variables['membership'] = Membership::kind($order);
+  $variables['delivery'] = NULL;
+  $profile = $order->getBillingProfile();
+  if ($order->hasField('shipments')) {
+    /** @var \Drupal\commerce_shipping\Entity\ShipmentInterface $shipment */
+    foreach ($order->get('shipments')->referencedEntities() as $shipment) {
+      $variables['delivery'] = $shipment->getShippingMethod()?->getName();
+      $profile = $shipment->getShippingProfile();
+    }
+  }
+  $variables['address'] = [];
+  if ($profile && !$profile->get('address')->isEmpty()) {
+    /** @var \Drupal\address\AddressInterface $address */
+    $address = $profile->get('address')->first();
+    $variables['address'] = array_filter([
+      trim($address->getGivenName() . ' ' . $address->getFamilyName()),
+      $address->getOrganization(),
+      $address->getAddressLine1(),
+      $address->getAddressLine2(),
+      trim($address->getLocality() . ' ' . $address->getPostalCode()),
+      $address->getCountryCode() === 'ZA' ? '' : \Drupal::service('country_manager')->getList()[$address->getCountryCode()] ?? '',
+    ]);
+  }
+}
+
+/**
  * Implements hook_commerce_checkout_pane_info_alter().
  */
 function saho_commerce_commerce_checkout_pane_info_alter(array &$panes): void {
