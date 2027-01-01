@@ -277,9 +277,12 @@
   position: relative;
 }
 
-.saho-support__dollars {
-  position: absolute;
-  inset: var(--space-4);
+/* Without :has() the amounts stay visible, and the sentence follows below them. */
+@supports selector(:has(*)) {
+  .saho-support__dollars {
+    position: absolute;
+    inset: var(--space-4);
+  }
 }
 
 .saho-support:has([value="paypal"]:checked) .saho-support__once > :not(.saho-support__dollars) {

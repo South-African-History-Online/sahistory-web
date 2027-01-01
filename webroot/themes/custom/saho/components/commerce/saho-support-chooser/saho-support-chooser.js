@@ -13,7 +13,7 @@
         const presets = [...chooser.querySelectorAll('[name="amount"]')];
         const summary = chooser.querySelector('[data-support-summary]');
         const snapscan = chooser.querySelector('[data-support-snapscan]');
-        const first = presets.find((preset) => preset.checked);
+        const first = presets.find((preset) => preset.defaultChecked);
 
         const say = () => {
           const give = picked('give')?.value;
