@@ -1,7 +1,7 @@
 {#
 /**
  * @file
- * The receipt, written to read well as plain text, which is how it is sent.
+ * The receipt. Simple tags, because it is sent as plain text too.
  *
  * Available variables:
  * - order_entity: The order.
@@ -14,9 +14,9 @@
 <p>{{ 'Thank you for supporting South African History Online.'|t }}</p>
 <p>{{ 'Order number: @number'|t({'@number': order_entity.getOrderNumber}) }}<br>
 {{ 'Date: @date'|t({'@date': (order_entity.getPlacedTime ?: order_entity.getCreatedTime)|format_date('custom', 'j F Y', 'Africa/Johannesburg')}) }}</p>
-<p>{% for item in order_entity.getItems %}{{ item.getQuantity|number_format }} x {{ item.label }}: {{ item.getTotalPrice|commerce_price_format }}<br>
+<p style="border-top:1px solid #bdb9a6;border-bottom:1px solid #bdb9a6;padding:12px 0;">{% for item in order_entity.getItems %}{{ item.getQuantity|number_format }} x {{ item.label }}: {{ item.getTotalPrice|commerce_price_format }}<br>
 {% endfor %}{% for adjustment in totals.adjustments %}{{ adjustment.label }}: {{ adjustment.total|commerce_price_format }}<br>
-{% endfor %}{{ 'Total: @total'|t({'@total': order_entity.getTotalPrice|commerce_price_format}) }}</p>
+{% endfor %}<span style="font-weight:bold;">{{ 'Total: @total'|t({'@total': order_entity.getTotalPrice|commerce_price_format}) }}</span></p>
 {% if address %}
 <p>{{ delivery ? 'Delivery: @method'|t({'@method': delivery}) : 'We will send your book to:'|t }}<br>
 {% for line in address %}{{ line }}<br>
@@ -29,5 +29,3 @@
 {{ 'See or cancel it here:'|t }} {{ url('saho_payfast.membership') }}</p>
 {% endif %}
 <p>{{ 'Any questions? Reply to this email.'|t }}</p>
-<p>{{ 'South African History Online, NPO 037-117-NPO'|t }}<br>
-{{ url('<front>') }}</p>

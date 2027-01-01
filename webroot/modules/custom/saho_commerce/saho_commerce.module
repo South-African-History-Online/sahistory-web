@@ -21,6 +21,7 @@ function saho_commerce_theme(): array {
   return [
     'saho_support_form' => ['render element' => 'form'],
     'saho_support_page' => ['variables' => ['form' => NULL]],
+    'saho_shop_mail' => ['variables' => ['subject' => NULL, 'body' => NULL]],
   ];
 }
 
@@ -32,6 +33,15 @@ function saho_commerce_theme_registry_alter(array &$registry): void {
   if (isset($registry['commerce_order_receipt'])) {
     $registry['commerce_order_receipt']['path'] = \Drupal::service('extension.list.module')->getPath('saho_commerce') . '/templates';
   }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for saho_shop_mail.
+ */
+function saho_commerce_preprocess_saho_shop_mail(array &$variables): void {
+  // Outlook cannot show the WebP of the website.
+  $path = \Drupal::service('extension.list.module')->getPath('saho_commerce') . '/images/saho-mark.png';
+  $variables['mark'] = \Drupal::service('file_url_generator')->generateAbsoluteString($path);
 }
 
 /**
