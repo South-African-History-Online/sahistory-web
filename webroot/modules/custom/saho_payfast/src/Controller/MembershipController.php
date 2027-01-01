@@ -28,6 +28,7 @@ class MembershipController extends ControllerBase {
       $dates = ['@date' => $date($until), '@end' => $date($until + Memberships::GRACE * 86400)];
       $build[$id] = [
         '#type' => 'container',
+        '#attributes' => ['class' => ['saho-membership']],
         'title' => ['#type' => 'html_tag', '#tag' => 'h2', '#value' => $membership->label()],
         'text' => [
           '#type' => 'html_tag',
