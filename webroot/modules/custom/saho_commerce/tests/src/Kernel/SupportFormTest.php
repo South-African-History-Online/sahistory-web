@@ -113,7 +113,7 @@ class SupportFormTest extends CartKernelTestBase {
     // and a wrong one does not matter.
     $away = fn(string $pay, string $other): string => $this
       ->submit(['give' => 'once', 'amount' => '200', 'pay' => $pay, 'other' => $other])
-      ->getResponse()->getTargetUrl();
+      ->getResponse()->headers->get('Location');
     $this->assertSame(DonateForm::SNAPSCAN_URL . '?amount=20000', $away('snapscan', ''));
     $this->assertSame(DonateForm::SNAPSCAN_URL . '?amount=3500', $away('snapscan', '35'));
     $this->assertSame(DonateForm::PAYPAL_URL, $away('paypal', '9'));
