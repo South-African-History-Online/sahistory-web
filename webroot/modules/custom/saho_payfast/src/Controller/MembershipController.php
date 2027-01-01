@@ -56,6 +56,15 @@ class MembershipController extends ControllerBase {
         ? $this->t('<a href=":url">Choose another membership</a>. It replaces the one you have.', [':url' => Url::fromUserInput('/champion')->toString()])
         : $this->t('You have no recurring membership. <a href=":url">Become a Champion</a>.', [':url' => Url::fromUserInput('/champion')->toString()]),
     ];
+    if (in_array('champion', $this->currentUser()->getRoles(), TRUE)) {
+      $build['wall'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'p',
+        '#value' => $this->t('<a href=":url">Choose whether your name is on the Wall of Champions</a>.', [
+          ':url' => Url::fromRoute('entity.user.edit_form', ['user' => $this->currentUser()->id()], ['fragment' => 'wall'])->toString(),
+        ]),
+      ];
+    }
     return $build;
   }
 
