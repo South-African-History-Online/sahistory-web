@@ -29,7 +29,9 @@ class Membership {
   public static function kind(OrderInterface $order): ?string {
     foreach ($order->getItems() as $item) {
       if (self::isMembership($item)) {
-        return $item->getPurchasedEntity()->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
+        /** @var \Drupal\commerce_product\Entity\ProductVariationInterface $membership */
+        $membership = $item->getPurchasedEntity();
+        return $membership->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
       }
     }
     return NULL;
