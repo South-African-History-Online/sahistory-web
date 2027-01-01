@@ -79,7 +79,9 @@ class SupportFormTest extends CartKernelTestBase {
     $this->submit(['give' => 'yearly', 'tier' => 'patron']);
     $this->submit(['give' => 'yearly', 'tier' => 'patron']);
     $this->assertSame(['BOOK' => 1, 'CHAMPION-PATRON' => 1], $this->lines($cart));
-    $this->assertEquals(new Price('5250', 'ZAR'), $this->reloadEntity($cart)->getTotalPrice());
+    /** @var \Drupal\commerce_order\Entity\OrderInterface $saved */
+    $saved = $this->reloadEntity($cart);
+    $this->assertEquals(new Price('5250', 'ZAR'), $saved->getTotalPrice());
   }
 
   /**
@@ -107,7 +109,7 @@ class SupportFormTest extends CartKernelTestBase {
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '-50'])->getErrors());
     $this->assertNotEmpty($this->submit(['give' => 'once', 'other' => '12.5'])->getErrors());
     foreach (['paypal' => DonateForm::PAYPAL_URL, 'snapscan' => DonateForm::SNAPSCAN_URL] as $pay => $url) {
-      $this->assertSame($url, $this->submit(['give' => 'once', 'pay' => $pay])->getResponse()->getTargetUrl());
+      $this->assertSame($url, $this->submit(['give' => 'once', 'pay' => $pay])->getResponse()->headers->get('Location'));
     }
   }
 
@@ -153,8 +155,10 @@ class SupportFormTest extends CartKernelTestBase {
    */
   protected function lines(OrderInterface $cart): array {
     $lines = [];
-    foreach ($this->reloadEntity($cart)->getItems() as $item) {
-      $lines[$item->getPurchasedEntity()->getSku()] = (int) $item->getQuantity();
+    /** @var \Drupal\commerce_order\Entity\OrderInterface $saved */
+    $saved = $this->reloadEntity($cart);
+    foreach ($saved->getItems() as $item) {
+      $lines[$item->getPurchasedEntity()->get('sku')->value] = (int) $item->getQuantity();
     }
     ksort($lines);
     return $lines;

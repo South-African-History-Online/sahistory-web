@@ -16,6 +16,7 @@ class MembershipAccess extends EntityAccessControlHandler {
    * {@inheritdoc}
    */
   protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account) {
+    /** @var \Drupal\saho_payfast\Entity\ChampionMembership $entity */
     $own = $account->isAuthenticated() && $entity->getOwnerId() == $account->id();
     return AccessResult::allowedIf($own && in_array($operation, ['view', 'update'], TRUE))
       ->cachePerUser()
