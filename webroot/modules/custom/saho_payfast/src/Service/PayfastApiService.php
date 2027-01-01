@@ -132,6 +132,7 @@ class PayfastApiService {
    * The settings of the gateway, with the overrides of settings.php.
    */
   protected function configuration(): array {
+    /** @var \Drupal\commerce_payment\Entity\PaymentGatewayInterface|null $gateway */
     $gateway = $this->entityTypeManager->getStorage('commerce_payment_gateway')->load('payfast');
     return $gateway ? $gateway->getPluginConfiguration() : [];
   }

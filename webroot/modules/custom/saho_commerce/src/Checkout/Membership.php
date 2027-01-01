@@ -43,7 +43,9 @@ class Membership {
     if (!$item) {
       return NULL;
     }
-    return $item->getPurchasedEntity()->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
+    /** @var \Drupal\commerce_product\Entity\ProductVariationInterface $membership */
+    $membership = $item->getPurchasedEntity();
+    return $membership->getSku() === SupportForm::MEMBERSHIPS['monthly'] ? 'monthly' : 'yearly';
   }
 
   /**
