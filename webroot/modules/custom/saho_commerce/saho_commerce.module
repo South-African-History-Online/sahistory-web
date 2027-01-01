@@ -42,12 +42,14 @@ function saho_commerce_preprocess_commerce_order_receipt(array &$variables): voi
   $order = $variables['order_entity'];
   $variables['membership'] = Membership::kind($order);
   $variables['delivery'] = NULL;
+  $point = NULL;
   $profile = $order->getBillingProfile();
   if ($order->hasField('shipments')) {
     /** @var \Drupal\commerce_shipping\Entity\ShipmentInterface $shipment */
     foreach ($order->get('shipments')->referencedEntities() as $shipment) {
       $variables['delivery'] = $shipment->getShippingMethod()?->getName();
       $profile = $shipment->getShippingProfile();
+      $point = $shipment->hasField('field_pickup_point') ? $shipment->get('field_pickup_point')->value : NULL;
     }
   }
   $variables['address'] = [];
@@ -62,6 +64,9 @@ function saho_commerce_preprocess_commerce_order_receipt(array &$variables): voi
       trim($address->getLocality() . ' ' . $address->getPostalCode()),
       $address->getCountryCode() === 'ZA' ? '' : \Drupal::service('country_manager')->getList()[$address->getCountryCode()] ?? '',
     ]);
+  }
+  if ($point) {
+    $variables['address'][] = t('Collect at: @point', ['@point' => $point]);
   }
 }
 
