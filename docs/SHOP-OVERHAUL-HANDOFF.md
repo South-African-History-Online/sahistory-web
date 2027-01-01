@@ -27,7 +27,8 @@ Updated 31 December 2026.
 
 **In progress**
 
-- Tests of real subscription notifications from the PayFast sandbox, for #804.
+- Nothing. Real subscription notifications and cancelling were tested with the PayFast sandbox on 2027-01-01. A renewal by PayFast itself is only tested with our own notifications.
+- Before the release: the test on staging, and the passphrase in the live PayFast account and `settings.php`.
 
 **Next**
 
