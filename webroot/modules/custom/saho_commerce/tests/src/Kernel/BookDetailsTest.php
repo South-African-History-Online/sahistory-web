@@ -3,10 +3,12 @@
 namespace Drupal\Tests\saho_commerce\Kernel;
 
 use Drupal\commerce_product\Entity\Product;
+use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Component\Serialization\Json;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Entity\File;
+use Drupal\file\FileInterface;
 use Drupal\saho_commerce\BookDetails;
 use Drupal\Tests\commerce\Kernel\CommerceKernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
@@ -77,11 +79,14 @@ class BookDetailsTest extends CommerceKernelTestBase {
     $this->assertStringContainsString('3 written, kept field_editor', $report[0]);
     $this->assertStringContainsString('skipped', $report[1]);
     $product = $this->reloadEntity($product);
+    $this->assertInstanceOf(ProductInterface::class, $product);
     $this->assertSame('978-0-7957-0135-1', $product->get('field_isbn')->value);
     $this->assertSame('Right name', $product->get('field_author')->value);
     $this->assertSame('Edited in the shop', $product->get('field_editor')->value);
-    $this->assertSame('The cover', $product->get('field_images')->alt);
-    $this->assertFileExists($product->get('field_images')->entity->getFileUri());
+    $this->assertSame('The cover', $product->get('field_images')->first()->getValue()['alt']);
+    $file = $product->get('field_images')->entity;
+    $this->assertInstanceOf(FileInterface::class, $file);
+    $this->assertFileExists($file->getFileUri());
 
     $this->assertStringContainsString(': 0 written', $details->apply([$book], $covers)[0]);
   }

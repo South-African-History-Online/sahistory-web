@@ -8,6 +8,7 @@ use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
+use Drupal\file\FileInterface;
 use Drupal\file\FileRepositoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -69,7 +70,7 @@ class BookDetails implements ContainerInjectionInterface {
       if (isset($book['cover'])) {
         $image = $product->get('field_images')->entity;
         // Some old records point to a file that is gone.
-        $current = $image && file_exists($image->getFileUri()) ? $image->getFilename() : NULL;
+        $current = $image instanceof FileInterface && file_exists($image->getFileUri()) ? $image->getFilename() : NULL;
         if ($current === NULL || (isset($book['cover']['was']) && pathinfo($current, PATHINFO_FILENAME) === pathinfo($book['cover']['was'], PATHINFO_FILENAME))) {
           $this->writeCover($product, $covers . '/' . $book['cover']['file'], $book['cover']['alt']);
           $written[] = 'field_images';
