@@ -158,6 +158,19 @@ class MembershipsTest extends OrderKernelTestBase {
   }
 
   /**
+   * Tests that the dates follow PayFast, not the arrival of the notification.
+   */
+  public function testLateNotification(): void {
+    $order = $this->order('monthly', 'guest@example.com');
+    $this->now = strtotime('2027-02-01 00:10 Africa/Johannesburg');
+    $this->notify($order, ['token' => 'tok-1', 'billing_date' => '2027-01-31']);
+    $this->assertSame('28 Feb 2027', $this->until($this->membership('tok-1')));
+    $this->now = strtotime('2027-02-28 06:00 Africa/Johannesburg');
+    $this->notify($order, ['token' => 'tok-1', 'billing_date' => '2027-02-28', 'pf_payment_id' => '2']);
+    $this->assertSame('31 Mar 2027', $this->until($this->membership('tok-1')));
+  }
+
+  /**
    * Tests a guest from the first payment to a renewal and a cancellation.
    */
   public function testMembershipOfGuest(): void {
