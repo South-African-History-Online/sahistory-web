@@ -104,7 +104,9 @@ class ChampionMembership extends ContentEntityBase implements EntityChangedInter
    * The line of the first order that holds the membership.
    */
   public function line(): ?object {
-    foreach ($this->get('order_id')->entity?->getItems() ?? [] as $item) {
+    /** @var \Drupal\commerce_order\Entity\OrderInterface|null $order */
+    $order = $this->get('order_id')->entity;
+    foreach ($order?->getItems() ?? [] as $item) {
       if (Membership::isMembership($item)) {
         return $item;
       }

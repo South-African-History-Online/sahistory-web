@@ -263,6 +263,7 @@ class Memberships {
    * Records the payment of an order, and starts the membership in it.
    */
   protected function firstPayment(array $data, PaymentGatewayInterface $gateway): void {
+    /** @var \Drupal\commerce_order\OrderStorageInterface $order_storage */
     $order_storage = $this->entityTypeManager->getStorage('commerce_order');
     $order = $order_storage->load((int) ($data['custom_int1'] ?? 0));
     if (!$order instanceof OrderInterface) {
@@ -373,9 +374,11 @@ class Memberships {
       $this->roles->grantChampionRole($account);
     }
 
+    /** @var \Drupal\commerce_order\Entity\OrderInterface|null $first */
     $first = $membership->get('order_id')->entity;
     $line = $membership->line();
     if ($first && $line && $account) {
+      /** @var \Drupal\commerce_order\Entity\OrderItemInterface $new_line */
       $new_line = $this->entityTypeManager->getStorage('commerce_order_item')->create([
         'type' => $line->bundle(),
         'purchased_entity' => $line->getPurchasedEntity(),

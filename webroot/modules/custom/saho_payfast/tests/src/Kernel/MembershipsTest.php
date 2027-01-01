@@ -165,7 +165,7 @@ class MembershipsTest extends OrderKernelTestBase {
 
     $order = $this->reload($order);
     $this->assertSame('completed', $order->getState()->getId());
-    $account = user_load_by_mail('guest@example.com');
+    $account = $this->guest();
     $this->assertInstanceOf(UserInterface::class, $account);
     $this->assertEquals($account->id(), $order->getCustomerId());
     $this->assertTrue($account->hasRole('champion'));
@@ -344,7 +344,7 @@ class MembershipsTest extends OrderKernelTestBase {
     $this->assertCount(0, ChampionMembership::loadMultiple());
     // Nothing is done for the buyer, and PayFast takes no more money.
     $this->assertEquals(0, $this->reload($order)->getCustomerId());
-    $this->assertFalse(user_load_by_mail('guest@example.com'));
+    $this->assertNull($this->guest());
     $this->assertContains('cancel tok-1', $this->calls);
   }
 
@@ -512,12 +512,22 @@ class MembershipsTest extends OrderKernelTestBase {
   }
 
   /**
+   * The account of the guest, if there is one.
+   */
+  protected function guest(): ?UserInterface {
+    $found = $this->container->get('entity_type.manager')->getStorage('user')->loadByProperties(['mail' => 'guest@example.com']);
+    return reset($found) ?: NULL;
+  }
+
+  /**
    * Creates an order for a membership.
    */
   protected function order(string $kind, string $mail, ?UserInterface $account = NULL, string $wall = ''): OrderInterface {
     $sku = SupportForm::MEMBERSHIPS[$kind === 'monthly' ? 'monthly' : 'champion'];
     $price = new Price($kind === 'monthly' ? '100' : '1000', 'ZAR');
-    $found = $this->container->get('entity_type.manager')->getStorage('commerce_product_variation')->loadBySku($sku);
+    /** @var \Drupal\commerce_product\ProductVariationStorageInterface $variations */
+    $variations = $this->container->get('entity_type.manager')->getStorage('commerce_product_variation');
+    $found = $variations->loadBySku($sku);
     if (!$found) {
       $found = ProductVariation::create(['type' => 'default', 'sku' => $sku, 'title' => $sku, 'price' => $price]);
       $found->save();
@@ -556,7 +566,9 @@ class MembershipsTest extends OrderKernelTestBase {
     $query = implode('&', array_map(static fn($key, $value) => $key . '=' . urlencode((string) $value), array_keys($data), $data));
     $data['signature'] = $signature ?? md5($query . '&passphrase=test+phrase');
     $gateway = PaymentGateway::load('payfast');
-    return $gateway->getPlugin()->onNotify(Request::create('/payment/notify/payfast', 'POST', $data))->getStatusCode();
+    /** @var \Drupal\saho_payfast\PayfastGateway $plugin */
+    $plugin = $gateway->getPlugin();
+    return $plugin->onNotify(Request::create('/payment/notify/payfast', 'POST', $data))->getStatusCode();
   }
 
   /**
