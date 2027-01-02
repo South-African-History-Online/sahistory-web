@@ -10,9 +10,23 @@ use Drupal\Core\Entity\Element\EntityAutocomplete;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\file\FileInterface;
+use Drupal\saho_utils\Analytics\TagGate;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\Plugin\views\query\Sql;
 use Drupal\views\ViewExecutable;
+
+/**
+ * Implements hook_page_attachments_alter().
+ */
+function saho_utils_page_attachments_alter(array &$attachments): void {
+  $request = \Drupal::request();
+  $attachments['#cache']['contexts'][] = 'url.site';
+  $exception = $request->attributes->get('exception');
+  $status = is_object($exception) && method_exists($exception, 'getStatusCode') ? $exception->getStatusCode() : NULL;
+  if (!TagGate::allows($request->getHost(), $status)) {
+    TagGate::strip($attachments);
+  }
+}
 
 /**
  * Implements hook_form_alter().
